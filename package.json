@@ -1,0 +1,40 @@
+{
+  "name": "openscad-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser-based 3D modelling tool for OpenSCAD — visual, node graph, and code editors in sync",
+  "license": "MIT",
+  "scripts": {
+    "dev": "pnpm --filter @openscad-studio/web dev",
+    "build": "pnpm --filter @openscad-studio/web build",
+    "preview": "pnpm --filter @openscad-studio/web preview",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @openscad-studio/web test:e2e",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint . --ext .ts,.tsx",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "build:wasm": "bash scripts/build-wasm-openscad.sh && bash scripts/build-wasm-csg.sh",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.0.0",
+    "eslint-plugin-react": "^7.34.0",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "husky": "^9.0.0",
+    "lint-staged": "^15.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.4.0"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": ["eslint --fix", "prettier --write"],
+    "*.{json,md,yaml}": ["prettier --write"]
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}
