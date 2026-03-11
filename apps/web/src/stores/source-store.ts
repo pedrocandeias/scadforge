@@ -8,12 +8,7 @@ interface SourceStore {
   setSource: (source: string, origin: SyncOrigin) => void;
 }
 
-export const DEFAULT_SOURCE = `// OpenSCAD Studio
-difference() {
-    cube([20, 20, 20], center = true);
-    sphere(r = 12);
-}
-`;
+export const DEFAULT_SOURCE = ``;
 
 export const useSourceStore = create<SourceStore>((set) => ({
   source: DEFAULT_SOURCE,

@@ -36,6 +36,7 @@ function snapValue(value: number, increment: number): number {
 export function TransformGizmo({ sceneRefs }: Props) {
   const { scene: sceneModel } = useSceneStore();
   const { execute } = useHistoryStore();
+  const { activeMode } = useUIStore();
 
   // Exactly one selected object → show gizmo
   const selectedId = sceneModel.selected.length === 1 ? (sceneModel.selected[0] ?? null) : null;
@@ -78,7 +79,7 @@ export function TransformGizmo({ sceneRefs }: Props) {
   // ── Create / destroy TransformControls when selection changes ─────────────
   useEffect(() => {
     const refs = sceneRefs.current;
-    if (!refs || !selectedId || !selectedObj) return;
+    if (!refs || !selectedId || !selectedObj || activeMode !== 'visual') return;
 
     const { renderer, scene, camera, controls } = refs;
 
@@ -163,9 +164,9 @@ export function TransformGizmo({ sceneRefs }: Props) {
       tcRef.current = null;
       controls.enabled = true;
     };
-  // Re-run only when the selected object changes identity, not on every transform update.
+  // Re-run when selected object changes identity or mode changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId]);
+  }, [selectedId, activeMode]);
 
   return null;
 }

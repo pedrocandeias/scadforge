@@ -163,9 +163,8 @@ describe('ProjectManager — store integration', () => {
     useSourceStore.getState().setSource(DEFAULT_SOURCE, null);
   });
 
-  it('newProject sets source to empty (not default)', () => {
+  it('newProject sets source to empty string', () => {
     freshManager().newProject();
     expect(useSourceStore.getState().source).toBe('');
-    expect(useSourceStore.getState().source).not.toBe(DEFAULT_SOURCE);
   });
 });

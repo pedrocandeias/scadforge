@@ -1,7 +1,11 @@
 import type { NodeTypes } from '@xyflow/react';
-import { SphereNode, CubeNode, CylinderNode, ConeNode, TorusNode, TextNode } from './nodes/PrimitiveNodes';
+import {
+  SphereNode, CubeNode, CylinderNode, ConeNode, TorusNode, TextNode,
+  PyramidNode, WedgeNode, TubeNode, RoundedBoxNode, RoofNode, RoundRoofNode,
+  HalfSphereNode, RingNode, PolygonNode, IcosahedronNode,
+} from './nodes/PrimitiveNodes';
 import { UnionNode, DifferenceNode, IntersectionNode } from './nodes/BooleanNodes';
-import { TranslateNode, RotateNode, ScaleNode } from './nodes/TransformNodes';
+import { ColorNode, TranslateNode, RotateNode, ScaleNode } from './nodes/TransformNodes';
 import { AddNode, SubtractNode, MultiplyNode, DivideNode } from './nodes/MathNodes';
 import { NumberNode, VectorNode, StringNode, BooleanValueNode } from './nodes/ValueNodes';
 import { RerouteNode, CommentNode, CodeBlockNode } from './nodes/UtilityNodes';
@@ -13,7 +17,17 @@ export const nodeTypes: NodeTypes = {
   cylinder:     CylinderNode,
   cone:         ConeNode,
   torus:        TorusNode,
-  text:         TextNode,
+  text:           TextNode,
+  pyramid:        PyramidNode,
+  wedge:          WedgeNode,
+  tube:           TubeNode,
+  'rounded-box':  RoundedBoxNode,
+  roof:           RoofNode,
+  'round-roof':   RoundRoofNode,
+  'half-sphere':  HalfSphereNode,
+  ring:           RingNode,
+  polygon:        PolygonNode,
+  icosahedron:    IcosahedronNode,
 
   // Booleans
   union:        UnionNode,
@@ -21,6 +35,7 @@ export const nodeTypes: NodeTypes = {
   intersection: IntersectionNode,
 
   // Transforms
+  color:        ColorNode,
   translate:    TranslateNode,
   rotate:       RotateNode,
   scale:        ScaleNode,

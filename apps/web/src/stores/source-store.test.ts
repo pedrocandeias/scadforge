@@ -6,9 +6,8 @@ describe('source-store', () => {
     useSourceStore.setState({ source: DEFAULT_SOURCE, syncOrigin: null });
   });
 
-  it('has a non-empty default source', () => {
+  it('initialises with DEFAULT_SOURCE', () => {
     expect(useSourceStore.getState().source).toBe(DEFAULT_SOURCE);
-    expect(DEFAULT_SOURCE.length).toBeGreaterThan(0);
   });
 
   it('setSource updates the source string', () => {

@@ -48,21 +48,22 @@ function makeGeometry(obj: SceneObject): THREE.BufferGeometry {
     }
     case 'pyramid': {
       const p = obj.params as PrimitiveParams['pyramid'];
+      // Base at Z=0, apex at Z=height — matches linear_extrude(scale=0) circle($fn=sides)
       const geo = new THREE.CylinderGeometry(0, p.base / 2, p.height, p.sides);
+      geo.translate(0, p.height / 2, 0);
       geo.rotateX(Math.PI / 2);
       return geo;
     }
     case 'wedge': {
       const p = obj.params as PrimitiveParams['wedge'];
+      // Match OpenSCAD: linear_extrude(height=depth) polygon([[0,0],[width,0],[0,height]])
+      // Triangle in XY plane, extruded along Z.
       const shape = new THREE.Shape();
-      shape.moveTo(-p.width / 2, -p.height / 2);
-      shape.lineTo(p.width / 2, -p.height / 2);
-      shape.lineTo(-p.width / 2, p.height / 2);
+      shape.moveTo(0, 0);
+      shape.lineTo(p.width, 0);
+      shape.lineTo(0, p.height);
       shape.closePath();
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: p.depth, bevelEnabled: false });
-      geo.center();
-      geo.rotateX(-Math.PI / 2);
-      return geo;
+      return new THREE.ExtrudeGeometry(shape, { depth: p.depth, bevelEnabled: false });
     }
     case 'tube': {
       const p = obj.params as PrimitiveParams['tube'];
@@ -84,15 +85,14 @@ function makeGeometry(obj: SceneObject): THREE.BufferGeometry {
     }
     case 'roof': {
       const p = obj.params as PrimitiveParams['roof'];
+      // Match OpenSCAD: linear_extrude(height=depth) polygon([[-w/2,0],[w/2,0],[0,height]])
+      // Triangle in XY plane, extruded along Z.
       const shape = new THREE.Shape();
       shape.moveTo(-p.width / 2, 0);
       shape.lineTo(p.width / 2, 0);
       shape.lineTo(0, p.height);
       shape.closePath();
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: p.depth, bevelEnabled: false });
-      geo.center();
-      geo.rotateX(-Math.PI / 2);
-      return geo;
+      return new THREE.ExtrudeGeometry(shape, { depth: p.depth, bevelEnabled: false });
     }
     case 'round-roof': {
       const p = obj.params as PrimitiveParams['round-roof'];
@@ -129,7 +129,9 @@ function makeGeometry(obj: SceneObject): THREE.BufferGeometry {
     }
     case 'polygon': {
       const p = obj.params as PrimitiveParams['polygon'];
+      // Base at Z=0, top at Z=height — matches linear_extrude(height) circle($fn=sides)
       const geo = new THREE.CylinderGeometry(p.radius, p.radius, p.height, p.sides);
+      geo.translate(0, p.height / 2, 0);
       geo.rotateX(Math.PI / 2);
       return geo;
     }
@@ -181,7 +183,7 @@ export function ThreeViewport() {
     const container = containerRef.current;
     if (!container) return;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(window.devicePixelRatio);
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setClearColor(0x1a1a2e);
@@ -367,65 +369,74 @@ export function ThreeViewport() {
     }
     refs.sceneMeshes.clear();
 
-    if (activeMode !== 'visual') return;
+    // Always show colored Three.js meshes when there are scene objects.
+    // WASM mesh is the fallback for code with no parseable objects (e.g. complex custom code).
+    if (sceneModel.objects.length === 0) return;
 
     const selectedIds = new Set(sceneModel.selected);
-    const wire = viewportMode === 'wireframe';
     // Create a non-null alias so TypeScript preserves the narrowing inside the closure
     const safeRefs = refs;
 
-    function addMesh(obj: SceneObject, isChild: boolean): void {
+    const DEFAULT_COLOR = '#4a90d9';
+
+    function addMesh(
+      obj: SceneObject,
+      isChild: boolean,
+      parentPos?: { x: number; y: number; z: number },
+      parentColor?: string,
+    ): void {
       const geo = makeGeometry(obj);
-      const isSelected = selectedIds.has(obj.id);
+      const isSelected = selectedIds.has(obj.id) && !isChild;
 
-      let color: number;
-      let opacity = 1.0;
-      let transparent = false;
+      // Children store positions relative to the parent group; add parent offset.
+      const absPos = parentPos
+        ? {
+            x: obj.transform.position.x + parentPos.x,
+            y: obj.transform.position.y + parentPos.y,
+            z: obj.transform.position.z + parentPos.z,
+          }
+        : obj.transform.position;
 
-      // Parse object's CSS hex color (e.g. '#4a90d9') to a Three.js number
-      const objColor = parseInt(obj.color.replace('#', ''), 16);
-      const baseColor = Number.isNaN(objColor) ? 0x4a90d9 : objColor;
-
-      if (isChild && obj.isHole) {
-        // Hole children: red, semi-transparent
-        color = 0xcc3333;
-        opacity = 0.5;
-        transparent = true;
-      } else if (isChild) {
-        // Non-hole children: use object color, semi-transparent
-        color = baseColor;
-        opacity = 0.55;
-        transparent = true;
-      } else if (isSelected) {
-        color = 0x2266ff;
-      } else {
-        color = baseColor;
-      }
+      // Inherit parent color when child has the default (unset) color.
+      const effectiveColor = (obj.color === DEFAULT_COLOR && parentColor)
+        ? parentColor
+        : (obj.color ?? DEFAULT_COLOR);
 
       const material = new THREE.MeshPhongMaterial({
-        color,
+        color: new THREE.Color(effectiveColor),
         side: THREE.DoubleSide,
-        wireframe: wire,
-        transparent,
-        opacity,
-        ...(!isChild && isSelected ? { emissive: 0x112244 } : {}),
       });
 
+      const effectiveObj: SceneObject = {
+        ...obj,
+        transform: { ...obj.transform, position: absPos },
+      };
+
       const m = new THREE.Mesh(geo, material);
-      applyTransform(m, obj);
+      applyTransform(m, effectiveObj);
       m.userData['sceneId'] = obj.id;
       safeRefs.scene.add(m);
       safeRefs.sceneMeshes.set(obj.id, m);
 
+      // Wireframe overlay for selected objects.
+      if (isSelected) {
+        const wireMat = new THREE.MeshBasicMaterial({ color: 0x44aaff, wireframe: true });
+        const wire = new THREE.Mesh(geo.clone(), wireMat);
+        applyTransform(wire, effectiveObj);
+        wire.userData['sceneId'] = obj.id;
+        safeRefs.scene.add(wire);
+        safeRefs.sceneMeshes.set(`${obj.id}_wire`, wire);
+      }
+
       for (const child of obj.children) {
-        addMesh(child, true);
+        addMesh(child, true, absPos, effectiveColor);
       }
     }
 
     for (const obj of sceneModel.objects) {
       addMesh(obj, false);
     }
-  }, [sceneModel, activeMode, viewportMode]);
+  }, [sceneModel]);
 
   // ── WASM mesh geometry (code/graph modes) ────────────────────────────────
   useEffect(() => {
@@ -456,19 +467,21 @@ export function ThreeViewport() {
     });
 
     const obj = new THREE.Mesh(geometry, material);
-    obj.visible = activeMode !== 'visual' && !isRendering;
+    const { activeMode: mode } = useUIStore.getState();
+    const { scene } = useSceneStore.getState();
+    obj.visible = !isRendering && mode === 'code' && scene.objects.length === 0;
     refs.scene.add(obj);
     refs.meshObject = obj;
   }, [mesh]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Toggle WASM mesh visibility by active mode and render status ─────────
-  // Hide stale mesh while a new render is in flight so graph/code tab never
-  // shows geometry from a previous scene state.
+  // ── Toggle WASM mesh visibility by render status, mode, and scene content ─
+  // WASM mesh is the fallback: only visible in code mode when no scene objects
+  // are parseable (e.g. arbitrary/complex OpenSCAD that code-to-visual can't handle).
   useEffect(() => {
     const obj = refsRef.current?.meshObject;
     if (!obj) return;
-    obj.visible = activeMode !== 'visual' && !isRendering;
-  }, [activeMode, isRendering]);
+    obj.visible = !isRendering && activeMode === 'code' && sceneModel.objects.length === 0;
+  }, [isRendering, activeMode, sceneModel.objects.length]);
 
   // ── Toggle wireframe on WASM mesh without rebuilding geometry ────────────
   useEffect(() => {
@@ -555,7 +568,7 @@ export function ThreeViewport() {
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 
-  const showWaiting = activeMode !== 'visual' && !mesh && !error && !isRendering;
+  const showWaiting = !mesh && !error && !isRendering;
   const dist = rulerDist();
 
   return (
@@ -577,13 +590,13 @@ export function ThreeViewport() {
         </div>
       )}
 
-      {isRendering && activeMode !== 'visual' && (
+      {isRendering && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-gray-400">
           Rendering…
         </div>
       )}
 
-      {error && activeMode !== 'visual' && (
+      {error && (
         <div className="pointer-events-none absolute left-0 right-0 top-0 bg-red-900/80 px-3 py-2 text-xs text-red-200">
           {error}
         </div>

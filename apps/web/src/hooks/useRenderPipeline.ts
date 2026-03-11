@@ -7,16 +7,28 @@ import { useRenderStore } from '../stores/render-store';
 /** Debounce for code/graph editor changes (typing generates many rapid events). */
 const CODE_DEBOUNCE_MS = 500;
 
+/**
+ * openscad-wasm 0.0.4 throws a C++ exception when it encounters color().
+ * Since color() has no effect on STL geometry, strip it before sending to
+ * the WASM renderer. The source store (and code editor) keep the full code.
+ */
+function stripColorCalls(source: string): string {
+  // Matches: color(<anything without nested parens>)\s*
+  // Covers color([r,g,b]), color("name"), color([r,g,b],a), etc.
+  return source.replace(/\bcolor\s*\([^)]*\)\s*/g, '');
+}
+
 async function triggerRender(client: OpenSCADWorkerClient, source: string): Promise<void> {
   const { setRenderResult, setRenderError, setRendering } = useRenderStore.getState();
-  if (!source.trim()) {
+  const wasmSource = stripColorCalls(source);
+  if (!wasmSource.trim()) {
     setRenderResult({ vertices: new Float32Array(0), faces: new Uint32Array(0) }, '', null);
     return;
   }
   setRendering(true);
   const startMs = Date.now();
   try {
-    const result = await client.render(source);
+    const result = await client.render(wasmSource);
     const renderTime = (Date.now() - startMs) / 1000;
     setRenderResult(result.mesh, result.log, renderTime);
   } catch (e) {

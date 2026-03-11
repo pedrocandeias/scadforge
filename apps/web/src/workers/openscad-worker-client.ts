@@ -22,6 +22,14 @@ export class OpenSCADWorkerClient {
   constructor(worker: Worker) {
     this.worker = worker;
     this.worker.onmessage = (e: MessageEvent<WorkerResponse>) => this.handleMessage(e.data);
+    this.worker.onerror = (e: ErrorEvent) => {
+      const msg = e.message ?? 'Worker error';
+      // Reject all pending promises so callers don't hang
+      for (const [, pending] of this.pendingRender) pending.reject(new Error(msg));
+      for (const [, pending] of this.pendingParse) pending.reject(new Error(msg));
+      this.pendingRender.clear();
+      this.pendingParse.clear();
+    };
   }
 
   render(source: string): Promise<RenderOutput> {

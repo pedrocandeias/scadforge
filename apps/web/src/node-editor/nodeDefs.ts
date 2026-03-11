@@ -96,6 +96,97 @@ export const NODE_DEFS: Record<string, NodeDef> = {
     ],
     outputs: [GEOM_OUT],
   },
+  pyramid: {
+    type: 'pyramid', label: 'Pyramid', category: 'primitives',
+    inputs:  [
+      { id: 'base',   label: 'base',   type: 'number', defaultValue: 20 },
+      { id: 'height', label: 'height', type: 'number', defaultValue: 20 },
+      { id: 'sides',  label: 'sides',  type: 'number', defaultValue: 4 },
+    ],
+    outputs: [GEOM_OUT],
+  },
+  wedge: {
+    type: 'wedge', label: 'Wedge', category: 'primitives',
+    inputs:  [
+      { id: 'width',  label: 'width',  type: 'number', defaultValue: 20 },
+      { id: 'depth',  label: 'depth',  type: 'number', defaultValue: 20 },
+      { id: 'height', label: 'height', type: 'number', defaultValue: 20 },
+    ],
+    outputs: [GEOM_OUT],
+  },
+  tube: {
+    type: 'tube', label: 'Tube', category: 'primitives',
+    inputs:  [
+      { id: 'height',      label: 'height', type: 'number', defaultValue: 30 },
+      { id: 'outerRadius', label: 'outer r', type: 'number', defaultValue: 10 },
+      { id: 'innerRadius', label: 'inner r', type: 'number', defaultValue: 7 },
+      { id: 'fn',          label: '$fn',    type: 'number', defaultValue: 32 },
+    ],
+    outputs: [GEOM_OUT],
+  },
+  'rounded-box': {
+    type: 'rounded-box', label: 'Rounded Box', category: 'primitives',
+    inputs:  [
+      { id: 'width',  label: 'width',  type: 'number', defaultValue: 20 },
+      { id: 'height', label: 'height', type: 'number', defaultValue: 20 },
+      { id: 'depth',  label: 'depth',  type: 'number', defaultValue: 20 },
+      { id: 'radius', label: 'radius', type: 'number', defaultValue: 3 },
+    ],
+    outputs: [GEOM_OUT],
+  },
+  roof: {
+    type: 'roof', label: 'Roof', category: 'primitives',
+    inputs:  [
+      { id: 'width',  label: 'width',  type: 'number', defaultValue: 30 },
+      { id: 'depth',  label: 'depth',  type: 'number', defaultValue: 20 },
+      { id: 'height', label: 'height', type: 'number', defaultValue: 15 },
+    ],
+    outputs: [GEOM_OUT],
+  },
+  'round-roof': {
+    type: 'round-roof', label: 'Round Roof', category: 'primitives',
+    inputs:  [
+      { id: 'width',  label: 'width',  type: 'number', defaultValue: 30 },
+      { id: 'depth',  label: 'depth',  type: 'number', defaultValue: 20 },
+      { id: 'height', label: 'height', type: 'number', defaultValue: 15 },
+      { id: 'fn',     label: '$fn',    type: 'number', defaultValue: 32 },
+    ],
+    outputs: [GEOM_OUT],
+  },
+  'half-sphere': {
+    type: 'half-sphere', label: 'Half Sphere', category: 'primitives',
+    inputs:  [
+      { id: 'radius', label: 'r',   type: 'number', defaultValue: 10 },
+      { id: 'fn',     label: '$fn', type: 'number', defaultValue: 32 },
+    ],
+    outputs: [GEOM_OUT],
+  },
+  ring: {
+    type: 'ring', label: 'Ring', category: 'primitives',
+    inputs:  [
+      { id: 'outerRadius', label: 'outer r', type: 'number', defaultValue: 15 },
+      { id: 'innerRadius', label: 'inner r', type: 'number', defaultValue: 10 },
+      { id: 'height',      label: 'height',  type: 'number', defaultValue: 3 },
+      { id: 'fn',          label: '$fn',     type: 'number', defaultValue: 32 },
+    ],
+    outputs: [GEOM_OUT],
+  },
+  polygon: {
+    type: 'polygon', label: 'Polygon', category: 'primitives',
+    inputs:  [
+      { id: 'sides',  label: 'sides',  type: 'number', defaultValue: 6 },
+      { id: 'radius', label: 'r',      type: 'number', defaultValue: 10 },
+      { id: 'height', label: 'height', type: 'number', defaultValue: 5 },
+    ],
+    outputs: [GEOM_OUT],
+  },
+  icosahedron: {
+    type: 'icosahedron', label: 'Icosahedron', category: 'primitives',
+    inputs:  [
+      { id: 'radius', label: 'r', type: 'number', defaultValue: 10 },
+    ],
+    outputs: [GEOM_OUT],
+  },
 
   // ── Booleans ─────────────────────────────────────────────────────────────
   union: {
@@ -124,6 +215,16 @@ export const NODE_DEFS: Record<string, NodeDef> = {
   },
 
   // ── Transforms ────────────────────────────────────────────────────────────
+  color: {
+    type: 'color', label: 'Color', category: 'transforms',
+    inputs:  [
+      { id: 'geom', label: 'geom', type: 'geometry' },
+      { id: 'r',    label: 'r',    type: 'number', defaultValue: 1 },
+      { id: 'g',    label: 'g',    type: 'number', defaultValue: 1 },
+      { id: 'b',    label: 'b',    type: 'number', defaultValue: 1 },
+    ],
+    outputs: [GEOM_OUT],
+  },
   translate: {
     type: 'translate', label: 'Translate', category: 'transforms',
     inputs:  [
@@ -234,9 +335,13 @@ export function getPortType(nodeType: string, handleId: string): PortType | null
 
 /** All node categories in palette order. */
 export const PALETTE_GROUPS: Array<{ category: string; label: string; types: string[] }> = [
-  { category: 'primitives', label: 'Primitives',  types: ['sphere', 'cube', 'cylinder', 'cone', 'torus', 'text'] },
+  { category: 'primitives', label: 'Primitives',  types: [
+    'sphere', 'cube', 'cylinder', 'cone', 'torus', 'text',
+    'pyramid', 'wedge', 'tube', 'rounded-box', 'roof', 'round-roof',
+    'half-sphere', 'ring', 'polygon', 'icosahedron',
+  ] },
   { category: 'booleans',   label: 'Booleans',    types: ['union', 'difference', 'intersection'] },
-  { category: 'transforms', label: 'Transforms',  types: ['translate', 'rotate', 'scale'] },
+  { category: 'transforms', label: 'Transforms',  types: ['color', 'translate', 'rotate', 'scale'] },
   { category: 'math',       label: 'Math',        types: ['add', 'subtract', 'multiply', 'divide'] },
   { category: 'values',     label: 'Values',      types: ['number', 'vector3', 'string', 'boolean'] },
   { category: 'utilities',  label: 'Utilities',   types: ['code-block', 'reroute'] },

@@ -34,7 +34,6 @@ export function CodeEditor() {
 
   const editorRef   = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef   = useRef<Monaco | null>(null);
-  const timerRef    = useRef<ReturnType<typeof setTimeout> | null>(null);
   /**
    * Set to true while we programmatically call model.setValue() so that
    * the onChange handler knows to ignore the resulting content-change event.
@@ -56,15 +55,12 @@ export function CodeEditor() {
     [],
   );
 
-  // ── onChange: debounce → setSource ────────────────────────────────────────
+  // ── onChange: setSource immediately (render pipeline debounces) ───────────
   const onChange = useCallback(
     (value: string | undefined) => {
       if (isProgrammaticRef.current) return; // skip external setValue()
       if (value === undefined) return;
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        setSource(value, 'code');
-      }, 500);
+      setSource(value, 'code');
     },
     [setSource],
   );
@@ -90,7 +86,6 @@ export function CodeEditor() {
 
     return () => {
       unsub();
-      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 

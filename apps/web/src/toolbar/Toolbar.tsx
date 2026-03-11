@@ -38,6 +38,7 @@ export function Toolbar() {
   const {
     activeMode, setActiveMode,
     consoleOpen, setConsoleOpen,
+    aiPanelOpen, setAIPanelOpen,
     gridSettings, setGridSettings,
     theme, setTheme,
     setShortcutsOpen,
@@ -402,6 +403,19 @@ export function Toolbar() {
         title="Keyboard shortcuts (?)"
       >
         ?
+      </button>
+
+      {/* AI Panel toggle */}
+      <button
+        onClick={() => setAIPanelOpen(!aiPanelOpen)}
+        title="Toggle AI Assistant"
+        className={`rounded px-2 py-1 text-xs transition-colors ${
+          aiPanelOpen
+            ? 'bg-purple-700 text-white hover:bg-purple-600'
+            : 'text-gray-400 hover:bg-gray-700 hover:text-white'
+        }`}
+      >
+        AI
       </button>
 
       {/* Console toggle */}

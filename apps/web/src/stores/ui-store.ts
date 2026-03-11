@@ -14,6 +14,7 @@ interface UIStore {
   leftPaneWidth: number;
   consoleHeight: number;
   consoleOpen: boolean;
+  aiPanelOpen: boolean;
   theme: 'dark' | 'light';
   shortcutsOpen: boolean;
   gridSettings: GridSettings;
@@ -22,6 +23,7 @@ interface UIStore {
   setViewportMode: (mode: ViewportMode) => void;
   setLeftPaneWidth: (width: number) => void;
   setConsoleOpen: (open: boolean) => void;
+  setAIPanelOpen: (open: boolean) => void;
   setTheme: (theme: 'dark' | 'light') => void;
   setShortcutsOpen: (open: boolean) => void;
   setGridSettings: (settings: Partial<GridSettings>) => void;
@@ -36,6 +38,7 @@ export const useUIStore = create<UIStore>()(
       leftPaneWidth: 50,
       consoleHeight: 180,
       consoleOpen: true,
+      aiPanelOpen: false,
       theme: 'dark',
       shortcutsOpen: false,
       gridSettings: defaultGridSettings,
@@ -44,6 +47,7 @@ export const useUIStore = create<UIStore>()(
       setViewportMode: (mode) => set({ viewportMode: mode }),
       setLeftPaneWidth: (width) => set({ leftPaneWidth: width }),
       setConsoleOpen: (open) => set({ consoleOpen: open }),
+      setAIPanelOpen: (open) => set({ aiPanelOpen: open }),
       setTheme: (theme) => set({ theme }),
       setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
       setGridSettings: (settings) =>

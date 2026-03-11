@@ -90,28 +90,82 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   if (req.type === 'render') {
     stderrLines.length = 0; // clear log for this request
 
-    try {
+    // openscad-wasm 0.0.4 throws a C++ exception (numeric pointer) on the
+    // second callMain() invocation on the same WASM instance.  We detect
+    // this by catching any numeric throw, resetting the instance, and
+    // retrying once with a fresh WASM module.
+    const doRender = async (): Promise<{ vertices: Float32Array; faces: Uint32Array; log: string }> => {
       const openscad = await getOrCreateInstance();
       const stl = await openscad.renderToStl(req.source);
       const { vertices, faces } = parseSTLToMesh(stl);
-
       const log = stderrLines.join('\n');
       stderrLines.length = 0;
+      return { vertices, faces, log };
+    };
+
+    try {
+      let result: { vertices: Float32Array; faces: Uint32Array; log: string };
+      try {
+        result = await doRender();
+      } catch (firstErr) {
+        // Numeric throw = WASM instance is corrupted (C++ exception or bad exit).
+        // Reset and retry once with a fresh instance.
+        const isCorrupted = typeof firstErr === 'number'
+          || (firstErr instanceof Error && /^\d+$/.test(firstErr.message));
+        if (isCorrupted) {
+          stderrLines.length = 0;
+          _instancePromise = null;
+          result = await doRender(); // retry — throws again on real syntax errors
+        } else {
+          throw firstErr;
+        }
+      }
 
       const response: WorkerResponse = {
         type: 'render-result',
         id:   req.id,
-        vertices,
-        faces,
-        log,
+        vertices: result.vertices,
+        faces:    result.faces,
+        log:      result.log,
       };
-      self.postMessage(response, { transfer: [vertices.buffer, faces.buffer] });
+      self.postMessage(response, { transfer: [result.vertices.buffer, result.faces.buffer] });
 
     } catch (err) {
       const errLog = stderrLines.join('\n');
       stderrLines.length = 0;
 
-      const message = errLog || String(err);
+      // Emscripten throws the numeric exit code when OpenSCAD calls exit().
+      // exit(0) = success with no top-level geometry (empty scene).
+      // exit(non-zero) = real failure — instance is corrupted, reset it.
+      const exitCode = typeof err === 'number' ? err
+        : (err instanceof Error && /^\d+$/.test(err.message)) ? parseInt(err.message, 10)
+        : null;
+
+      if (exitCode !== null && exitCode !== 0) {
+        _instancePromise = null;
+      }
+
+      // exit(0) with no stderr = valid code but nothing to render.
+      if (exitCode === 0 && !errLog) {
+        const response: WorkerResponse = {
+          type:     'render-result',
+          id:       req.id,
+          vertices: new Float32Array(0),
+          faces:    new Uint32Array(0),
+          log:      '',
+        };
+        self.postMessage(response);
+        return;
+      }
+
+      // Prefer stderr (human-readable OpenSCAD diagnostics). Fall back to a
+      // readable message instead of a raw exit-code number (BUG 4).
+      const message = errLog || (
+        exitCode !== null
+          ? 'OpenSCAD render failed. Check your code for syntax errors.'
+          : (err instanceof Error ? err.message : String(err))
+      );
+
       const response: WorkerResponse = {
         type:  'error',
         id:    req.id,

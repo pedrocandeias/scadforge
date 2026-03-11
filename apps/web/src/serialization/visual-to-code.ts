@@ -188,6 +188,18 @@ function wrapTransforms(t: Transform, code: string): string {
   return result;
 }
 
+/** Convert a CSS hex color string (#rrggbb) to an OpenSCAD color() vector. */
+function hexToOpenSCADColor(hex: string): string | null {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return null;
+  const r = (parseInt(m[1]!, 16) / 255).toFixed(3);
+  const g = (parseInt(m[2]!, 16) / 255).toFixed(3);
+  const b = (parseInt(m[3]!, 16) / 255).toFixed(3);
+  return `[${r}, ${g}, ${b}]`;
+}
+
+const DEFAULT_COLOR = '#4a90d9';
+
 function serializeObject(obj: SceneObject, topLevel = false): string {
   const prim = primitiveCode(obj);
   let body: string;
@@ -197,6 +209,13 @@ function serializeObject(obj: SceneObject, topLevel = false): string {
     body = `${obj.operation}() {\n  ${addIndent(prim, 2)};\n${childLines.join('\n')}\n}`;
   } else {
     body = `${prim};`;
+  }
+
+  // Wrap with color() when the object has a non-default color.
+  const colorVec = hexToOpenSCADColor(obj.color);
+  const defaultVec = hexToOpenSCADColor(DEFAULT_COLOR);
+  if (colorVec && colorVec !== defaultVec) {
+    body = `color(${colorVec})\n  ${addIndent(body, 2)}`;
   }
 
   const result = wrapTransforms(obj.transform, body);

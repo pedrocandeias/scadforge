@@ -123,14 +123,16 @@ describe('codeToVisual', () => {
     expect(p.font).toBe('Liberation Sans');
   });
 
-  it('torus (rotate_extrude) falls back to code-block', () => {
+  it('torus (rotate_extrude + translate + circle) → torus object', () => {
     const ast: OpenSCADAst = [call('rotate_extrude', [named('$fn', num(32))], [
       call('translate', [pos(vec(10, 0, 0))], [
         call('circle', [pos(num(3))]),
       ]),
     ])];
     const result = codeToVisual(ast);
-    expect(result[0]?.type).toBe('code-block');
+    expect(result[0]?.type).toBe('torus');
+    expect((result[0]?.params as { outerRadius: number }).outerRadius).toBe(10);
+    expect((result[0]?.params as { tubeRadius: number }).tubeRadius).toBe(3);
   });
 
   // ── Transforms ───────────────────────────────────────────────────────────
@@ -331,5 +333,39 @@ describe('codeToVisual', () => {
     expect(result[0]?.children[0]?.type).toBe('sphere');
     const sp = result[0]?.children[0]?.params as { radius: number };
     expect(sp.radius).toBe(12);
+  });
+
+  // ── color() modifier ──────────────────────────────────────────────────────
+
+  it('color() wrapping a cube sets hex color on the object', () => {
+    // color([0.624, 1.000, 0.000]) cube([20, 20, 20], center = true);
+    const ast: OpenSCADAst = [call('color', [pos(vec(0.624, 1.0, 0.0))], [
+      call('cube', [pos(vec(20, 20, 20)), named('center', bool(true))]),
+    ])];
+    const result = codeToVisual(ast);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.type).toBe('box');
+    // 0.624 * 255 ≈ 159 = 0x9f, 1.0 * 255 = 255 = 0xff, 0.0 * 255 = 0 = 0x00
+    expect(result[0]?.color).toBe('#9fff00');
+  });
+
+  it('color() preserves child transforms', () => {
+    const ast: OpenSCADAst = [
+      call('color', [pos(vec(1, 0, 0))], [
+        call('translate', [pos(vec(5, 0, 0))], [
+          call('sphere', [named('r', num(8)), named('$fn', num(32))]),
+        ]),
+      ]),
+    ];
+    const result = codeToVisual(ast);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.type).toBe('sphere');
+    expect(result[0]?.color).toBe('#ff0000');
+    expect(result[0]?.transform.position).toEqual({ x: 5, y: 0, z: 0 });
+  });
+
+  it('color() with no children returns empty', () => {
+    const ast: OpenSCADAst = [call('color', [pos(vec(1, 0, 0))], [])];
+    expect(codeToVisual(ast)).toHaveLength(0);
   });
 });

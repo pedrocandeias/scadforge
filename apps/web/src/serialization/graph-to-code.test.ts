@@ -326,4 +326,15 @@ describe('graphToCode round-trip', () => {
     expect(code).toContain('sphere(r = 8');
     expect(code).toContain('cube([15, 15, 15]');
   });
+
+  it('color(cube) generates color([r,g,b]) wrapping cube', () => {
+    const nodes = [
+      makeNode('cube1', 'cube',  { x: 20, y: 20, z: 20 }),
+      makeNode('col',   'color', { r: 1, g: 0.502, b: 0 }),
+    ];
+    const edges = [makeEdge('cube1', 'out', 'col', 'geom')];
+    const code = graphToCode(makeGraph(nodes, edges));
+    expect(code).toContain('color([1, 0.502, 0])');
+    expect(code).toContain('cube([20, 20, 20]');
+  });
 });

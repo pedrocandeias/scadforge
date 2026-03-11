@@ -39,12 +39,25 @@ export class BooleanGroupCommand implements Command {
     const isHoleOp = this.op === 'hole';
     const boolOp: BooleanOperation = isHoleOp ? 'difference' : (this.op as BooleanOperation);
 
-    // For hole mode: last operand is the tool/hole (marked red)
-    const children: SceneObject[] = rest.map((o, idx) =>
-      isHoleOp && idx === rest.length - 1
+    // Children are stored with positions RELATIVE to the base's position so that
+    // the outer translate() wrapping the group (from base.transform) correctly
+    // positions all members. This also lets Three.js apply parent transform naturally.
+    const children: SceneObject[] = rest.map((o, idx) => {
+      const withHole = isHoleOp && idx === rest.length - 1
         ? { ...o, isHole: true, color: '#cc3333' }
-        : o,
-    );
+        : o;
+      return {
+        ...withHole,
+        transform: {
+          ...withHole.transform,
+          position: {
+            x: withHole.transform.position.x - base.transform.position.x,
+            y: withHole.transform.position.y - base.transform.position.y,
+            z: withHole.transform.position.z - base.transform.position.z,
+          },
+        },
+      };
+    });
 
     const opLabel = boolOp.charAt(0).toUpperCase() + boolOp.slice(1);
 

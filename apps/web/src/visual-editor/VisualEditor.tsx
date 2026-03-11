@@ -15,10 +15,6 @@ import { UnGroupCommand } from '../commands/UnGroupCommand';
 import { AlignCommand, type AlignType } from '../commands/AlignCommand';
 import { useHistoryStore } from '../stores/history-store';
 import { useSceneStore } from '../stores/scene-store';
-import { useSourceStore } from '../stores/source-store';
-import { parseOpenSCAD } from '../serialization/openscad-parser';
-import { codeToVisual } from '../serialization/code-to-visual';
-
 const selectionManager = new SelectionManager();
 
 export function VisualEditor() {
@@ -29,24 +25,6 @@ export function VisualEditor() {
   const [editingId,    setEditingId]    = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState('');
   const renameInputRef = useRef<HTMLInputElement>(null);
-
-  // Populate scene from source on mount, then keep in sync with external changes.
-  useEffect(() => {
-    function syncFromSource(source: string, syncOrigin: string | null) {
-      if (syncOrigin === 'visual') return;
-      const objects = codeToVisual(parseOpenSCAD(source));
-      useSceneStore.getState().setObjects(objects);
-    }
-
-    const { source, syncOrigin } = useSourceStore.getState();
-    syncFromSource(source, syncOrigin);
-
-    const unsub = useSourceStore.subscribe((state, prev) => {
-      if (state.source === prev.source) return;
-      syncFromSource(state.source, state.syncOrigin);
-    });
-    return unsub;
-  }, []);
 
   // Global keyboard handler — fires when visual editor is active
   useEffect(() => {
@@ -204,6 +182,7 @@ export function VisualEditor() {
             className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-gray-300 dark:border-gray-600 ${!hasSel ? 'opacity-40 pointer-events-none' : ''}`}
           >
             <input
+              data-testid="color-picker"
               type="color"
               className="sr-only"
               value={selColor}

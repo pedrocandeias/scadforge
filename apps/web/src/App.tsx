@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useUIStore } from './stores/ui-store';
 import { useRenderPipeline } from './hooks/useRenderPipeline';
 import { useUndoRedo } from './hooks/useUndoRedo';
+import { useSceneSync } from './hooks/useSceneSync';
 import { Toolbar } from './toolbar/Toolbar';
 import { ShortcutsModal } from './toolbar/ShortcutsModal';
 import { Console } from './console/Console';
@@ -9,6 +10,7 @@ import { ThreeViewport } from './viewport/ThreeViewport';
 import { VisualEditor } from './visual-editor/VisualEditor';
 import { NodeEditor } from './node-editor/NodeEditor';
 import { CodeEditor } from './code-editor/CodeEditor';
+import { AIPanel } from './ai/AIPanel';
 import type { EditorMode } from '@openscad-studio/ui';
 
 function ActiveEditor({ mode }: { mode: EditorMode }) {
@@ -18,11 +20,12 @@ function ActiveEditor({ mode }: { mode: EditorMode }) {
 }
 
 export default function App() {
-  const { activeMode, leftPaneWidth, consoleOpen, theme, setLeftPaneWidth } = useUIStore();
+  const { activeMode, leftPaneWidth, consoleOpen, aiPanelOpen, theme, setLeftPaneWidth } = useUIStore();
   const splitRef = useRef<HTMLDivElement>(null);
 
   useRenderPipeline();
   useUndoRedo();
+  useSceneSync();
 
   // Sync dark/light class to <html> so Tailwind dark: variants activate globally.
   useEffect(() => {
@@ -58,7 +61,7 @@ export default function App() {
     <div className="flex h-full flex-col bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-gray-200">
       <Toolbar />
 
-      {/* Editor + Viewport split */}
+      {/* Editor + Viewport + AI panel row */}
       <div ref={splitRef} className="flex min-h-0 flex-1">
         <div
           className="min-w-0 overflow-hidden"
@@ -78,6 +81,13 @@ export default function App() {
         <div className="min-w-0 flex-1 overflow-hidden">
           <ThreeViewport />
         </div>
+
+        {/* AI Panel — right side, fixed 360px */}
+        {aiPanelOpen && (
+          <div className="w-[360px] flex-shrink-0 border-l border-gray-300 dark:border-gray-700">
+            <AIPanel />
+          </div>
+        )}
       </div>
 
       {/* Console — always mounted, animated height */}

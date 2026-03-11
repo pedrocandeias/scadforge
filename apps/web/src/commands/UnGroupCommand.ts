@@ -19,9 +19,10 @@ export class UnGroupCommand implements Command {
     const group = scene.objects.find((o) => o.id === this.groupId);
     if (!group || group.children.length === 0) return;
 
-    // Inherit the group's transform position into each child
+    // Convert relative child positions back to absolute by adding the group's position.
+    // (BooleanGroupCommand stored them relative to the base.)
     const ungrouped: SceneObject[] = [
-      { ...group, children: [], operation: 'union' },
+      (({ label: _l, ...rest }) => ({ ...rest, children: [] as SceneObject[], operation: 'union' as const }))(group),
       ...group.children.map((c) => ({
         ...c,
         transform: {
