@@ -1,6 +1,6 @@
 {
   "name": "openscad-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Browser-based 3D modelling tool for OpenSCAD — visual, node graph, and code editors in sync",
   "license": "MIT",

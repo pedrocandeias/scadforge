@@ -232,7 +232,7 @@ interface Props {
 
 export function PrimitiveLibrary({ onAdd }: Props) {
   return (
-    <div className="flex h-full flex-col border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+    <div id="shape-sidebar" className="flex h-full flex-col border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
       <div className="border-b border-gray-200 dark:border-gray-700 px-3 py-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
           Shapes

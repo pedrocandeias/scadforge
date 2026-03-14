@@ -1,20 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PrimitiveType, SceneObject } from '@openscad-studio/ui';
-import { PrimitiveLibrary } from './PrimitiveLibrary';
+import type { SceneObject } from '@openscad-studio/ui';
 import { PropertiesPanel } from './PropertiesPanel';
 import { SelectionManager } from './SelectionManager';
-import { makeDefaultObject } from './makeDefaultObject';
-import { AddObjectCommand } from '../commands/AddObjectCommand';
 import { DeleteObjectCommand } from '../commands/DeleteObjectCommand';
 import { RenameObjectCommand } from '../commands/RenameObjectCommand';
 import { DuplicateCommand } from '../commands/DuplicateCommand';
-import { MirrorCommand, type MirrorAxis } from '../commands/MirrorCommand';
-import { SetColorCommand } from '../commands/SetColorCommand';
-import { BooleanGroupCommand } from '../commands/BooleanGroupCommand';
-import { UnGroupCommand } from '../commands/UnGroupCommand';
-import { AlignCommand, type AlignType } from '../commands/AlignCommand';
 import { useHistoryStore } from '../stores/history-store';
 import { useSceneStore } from '../stores/scene-store';
+
 const selectionManager = new SelectionManager();
 
 export function VisualEditor() {
@@ -59,12 +52,6 @@ export function VisualEditor() {
     if (editingId) renameInputRef.current?.focus();
   }, [editingId]);
 
-  function handleAdd(type: PrimitiveType) {
-    const obj = makeDefaultObject(type);
-    execute(new AddObjectCommand(obj));
-    selectionManager.select(obj.id);
-  }
-
   function handleItemClick(id: string, e: React.MouseEvent) {
     // Don't start selection while clicking the × button or rename input
     if ((e.target as HTMLElement).closest('button,input')) return;
@@ -80,7 +67,6 @@ export function VisualEditor() {
   function handleDelete(obj: SceneObject, e: React.MouseEvent) {
     e.stopPropagation();
     execute(new DeleteObjectCommand(obj));
-    // Deselect if it was selected
     const sel = useSceneStore.getState().scene.selected;
     if (sel.includes(obj.id)) {
       useSceneStore.getState().setSelected(sel.filter((id) => id !== obj.id));
@@ -108,130 +94,16 @@ export function VisualEditor() {
     setEditingId(null);
   }
 
-  const hasSel = scene.selected.length > 0;
-  const selObjs = scene.objects.filter((o) => scene.selected.includes(o.id));
-  const selColor = selObjs.length === 1 ? (selObjs[0]?.color ?? '#4a90d9') : '#4a90d9';
-  const selIsGroup = selObjs.length === 1 && (selObjs[0]?.children.length ?? 0) > 0;
-
-  function handleDuplicate() {
-    if (!hasSel) return;
-    execute(new DuplicateCommand(scene.selected));
-  }
-
-  function handleMirror(axis: MirrorAxis) {
-    if (!hasSel) return;
-    execute(new MirrorCommand(scene.selected, axis));
-  }
-
-  function handleColorChange(color: string) {
-    if (!hasSel) return;
-    execute(new SetColorCommand(scene.selected, color));
-  }
-
-  function handleGroup() {
-    if (scene.selected.length < 2) return;
-    execute(new BooleanGroupCommand('union', scene.selected));
-  }
-
-  function handleUngroup() {
-    if (!selIsGroup) return;
-    execute(new UnGroupCommand(scene.selected[0]!));
-  }
-
-  function handleAlign(alignType: AlignType) {
-    if (scene.selected.length < 2) return;
-    execute(new AlignCommand(scene.selected, alignType));
-  }
-
   return (
-    <div data-testid="visual-canvas" className="flex h-full w-full overflow-hidden">
-      {/* Primitive library sidebar */}
-      <div className="w-36 flex-shrink-0">
-        <PrimitiveLibrary onAdd={handleAdd} />
-      </div>
-
-      {/* Scene list + Properties panel */}
-      <div className="flex flex-1 flex-col overflow-hidden border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
-
-        {/* ── Tools toolbar ─────────────────────────────────────────────── */}
-        <div className="flex flex-wrap items-center gap-1 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60 px-2 py-1.5">
-          {/* Duplicate */}
-          <button
-            title="Duplicate (D)"
-            disabled={!hasSel}
-            onClick={handleDuplicate}
-            className="rounded border border-gray-300 dark:border-gray-600 px-1.5 py-0.5 text-[10px] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
-          >⊕ Dup</button>
-
-          {/* Mirror */}
-          <div className="flex rounded border border-gray-300 dark:border-gray-600 overflow-hidden">
-            {(['x','y','z'] as MirrorAxis[]).map((ax) => (
-              <button
-                key={ax}
-                title={`Mirror ${ax.toUpperCase()}`}
-                disabled={!hasSel}
-                onClick={() => handleMirror(ax)}
-                className="px-1.5 py-0.5 text-[10px] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed border-r border-gray-300 dark:border-gray-600 last:border-r-0"
-              >↔{ax.toUpperCase()}</button>
-            ))}
-          </div>
-
-          {/* Color */}
-          <label
-            title="Object color"
-            className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-gray-300 dark:border-gray-600 ${!hasSel ? 'opacity-40 pointer-events-none' : ''}`}
-          >
-            <input
-              data-testid="color-picker"
-              type="color"
-              className="sr-only"
-              value={selColor}
-              disabled={!hasSel}
-              onChange={(e) => handleColorChange(e.target.value)}
-            />
-            <span
-              className="block h-4 w-4 rounded"
-              style={{ background: selColor }}
-            />
-          </label>
-
-          {/* Group / Ungroup */}
-          <button
-            title="Group selected as union"
-            disabled={scene.selected.length < 2}
-            onClick={handleGroup}
-            className="rounded border border-gray-300 dark:border-gray-600 px-1.5 py-0.5 text-[10px] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
-          >⊞ Group</button>
-          <button
-            title="Ungroup boolean group"
-            disabled={!selIsGroup}
-            onClick={handleUngroup}
-            className="rounded border border-gray-300 dark:border-gray-600 px-1.5 py-0.5 text-[10px] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
-          >⊟ Split</button>
-
-          {/* Align */}
-          <div className="flex rounded border border-gray-300 dark:border-gray-600 overflow-hidden">
-            {([
-              { t: 'left'    as AlignType, icon: '⇤', title: 'Align left (X)' },
-              { t: 'centerX' as AlignType, icon: '↔', title: 'Center X' },
-              { t: 'right'   as AlignType, icon: '⇥', title: 'Align right (X)' },
-              { t: 'front'   as AlignType, icon: '⇡', title: 'Align front (Y)' },
-              { t: 'centerY' as AlignType, icon: '↕', title: 'Center Y' },
-              { t: 'back'    as AlignType, icon: '⇣', title: 'Align back (Y)' },
-            ]).map(({ t, icon, title }) => (
-              <button
-                key={t}
-                title={title}
-                disabled={scene.selected.length < 2}
-                onClick={() => handleAlign(t)}
-                className="px-1.5 py-0.5 text-[10px] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed border-r border-gray-300 dark:border-gray-600 last:border-r-0"
-              >{icon}</button>
-            ))}
-          </div>
-        </div>
+    <div id="visual-editor" data-testid="visual-canvas" className="flex h-full w-full overflow-hidden">
+      <div className="flex flex-1 flex-col overflow-hidden bg-white dark:bg-gray-900">
 
         {/* Scene object list */}
-        <div className="flex flex-col overflow-hidden" style={{ minHeight: 0, flex: '0 0 auto', maxHeight: '50%' }}>
+        <div
+          id="scene-list"
+          className="flex flex-col overflow-hidden"
+          style={{ minHeight: 0, flex: '0 0 auto', maxHeight: '50%' }}
+        >
           <div className="border-b border-gray-200 dark:border-gray-700 px-3 py-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               Scene
@@ -325,8 +197,8 @@ export function VisualEditor() {
           </div>
         </div>
 
-        {/* Properties panel — shown only when exactly one object is selected */}
-        <div className="flex-1 overflow-hidden">
+        {/* Properties panel */}
+        <div id="properties-panel" className="flex-1 overflow-hidden">
           <PropertiesPanel />
         </div>
       </div>

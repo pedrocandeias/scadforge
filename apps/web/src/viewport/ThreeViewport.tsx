@@ -7,6 +7,7 @@ import { useUIStore } from '../stores/ui-store';
 import { useSceneStore } from '../stores/scene-store';
 import { useHistoryStore } from '../stores/history-store';
 import { TransformGizmo, type GizmoSceneRefs } from '../visual-editor/TransformGizmo';
+import { ViewportControls } from './ViewportControls';
 import { makeDefaultObject } from '../visual-editor/makeDefaultObject';
 import { AddObjectCommand } from '../commands/AddObjectCommand';
 
@@ -168,6 +169,8 @@ interface RulerPoint { x: number; y: number; z: number }
 export function ThreeViewport() {
   const containerRef = useRef<HTMLDivElement>(null);
   const refsRef = useRef<SceneRefs | null>(null);
+  // Stable ref to the sceneMeshes Map so ViewportControls can always read it
+  const sceneMeshesRef = useRef<Map<string, THREE.Mesh>>(new Map());
 
   const { mesh, error, isRendering } = useRenderStore();
   const { viewportMode, activeMode, gridSettings, theme, setViewportMode } = useUIStore();
@@ -244,6 +247,7 @@ export function ThreeViewport() {
       frameId: 0,
     };
     refsRef.current = refs;
+    sceneMeshesRef.current = refs.sceneMeshes;
 
     const animate = () => {
       refs.frameId = requestAnimationFrame(animate);
@@ -583,6 +587,12 @@ export function ThreeViewport() {
 
       {/* TransformGizmo — null-rendering, manages Three.js TransformControls */}
       <TransformGizmo sceneRefs={refsRef as React.RefObject<GizmoSceneRefs | null>} />
+
+      {/* Orientation cube + zoom/home/fit buttons */}
+      <ViewportControls
+        sceneRefs={refsRef as React.RefObject<GizmoSceneRefs | null>}
+        sceneMeshes={sceneMeshesRef}
+      />
 
       {showWaiting && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-gray-500">

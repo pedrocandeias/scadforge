@@ -166,6 +166,27 @@ pnpm format           # Prettier
 
 ---
 
+## Testing with Playwright
+
+After implementing any new feature or fixing a bug, **always run the Playwright e2e tests** to verify nothing is broken:
+
+```bash
+pnpm test:e2e
+```
+
+### Guidelines
+
+- E2e tests live in `apps/web/e2e/`.
+- Each major UI feature should have a corresponding Playwright test file (e.g. `visual-editor.spec.ts`, `ai-panel.spec.ts`).
+- Use `page.locator()` with `data-testid` attributes — add `data-testid` to new components as needed.
+- Never rely on CSS class names or implementation-detail selectors in tests.
+- Tests must pass against `pnpm dev` (localhost:5173) and `pnpm build` output.
+- Use `expect(locator).toBeVisible()` / `toHaveText()` / `toHaveValue()` for assertions — avoid `waitForTimeout`.
+- For WASM-heavy flows (render, CSG), use `waitForSelector` or `waitForFunction` to await async results rather than fixed delays.
+- When adding a new Playwright test, run it in headed mode first to verify visually: `pnpm exec playwright test --headed`.
+
+---
+
 ## What to Read Before Editing
 
 | Area | Read first |
@@ -193,15 +214,47 @@ pnpm format           # Prettier
 - Hosting or proxying AI API keys (user brings their own key)
 
 ---
+## Project Versioning
+
+The project version is defined in `package.json` (root and `apps/web/package.json`).
+
+Update the version number when committing new features or corrections:
+
+- **Major** (`X.0.0`): Breaking changes, large architectural overhauls, or significant rewrites.
+- **Minor** (`X.Y.0`): New features, new modules, or notable enhancements.
+- **Patch** (`X.X.Z`): Bug fixes, small corrections, styling tweaks, and minor adjustments.
+
+
+## Changelog
+
+**Always update `CHANGELOG.md`** (root of repo) when making user-visible changes.
+
+Format:
+
+```
+## [X.Y.Z] - YYYY-MM-DD
+
+- feat: description (apps/web/src/path/to/File.tsx)
+- fix: description (apps/web/src/path/to/File.tsx)
+- refactor: description (apps/web/src/path/to/File.tsx)
+```
+
+Rules:
+- One entry per logical change, with the affected file path in parentheses.
+- Use the same conventional commit prefixes as commits: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test:`.
+- Minor version bump for new features; patch bump for fixes and small tweaks.
+- Add new versions at the **top** of the file (newest first).
+
 
 ## Commit Conventions
 
 [Conventional Commits](https://www.conventionalcommits.org/):
 `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`
 
-One concern per PR. Link to an issue.
+- Commits: imperative, concise subject (≤72 chars). Example: "woocommerce: fix price display in loop".
+- Group related changes; always update `CHANGELOG.md` for user-visible updates.
+- PRs: include description, linked issues, screenshots for UI changes, reproduction steps, and rollout notes.
 
----
 
 ## References
 

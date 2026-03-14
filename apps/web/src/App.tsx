@@ -11,6 +11,8 @@ import { VisualEditor } from './visual-editor/VisualEditor';
 import { NodeEditor } from './node-editor/NodeEditor';
 import { CodeEditor } from './code-editor/CodeEditor';
 import { AIPanel } from './ai/AIPanel';
+import { ShapeSidebar } from './visual-editor/ShapeSidebar';
+import { VisualToolbar } from './visual-editor/VisualToolbar';
 import type { EditorMode } from '@openscad-studio/ui';
 
 function ActiveEditor({ mode }: { mode: EditorMode }) {
@@ -63,7 +65,9 @@ export default function App() {
 
       {/* Editor + Viewport + AI panel row */}
       <div ref={splitRef} className="flex min-h-0 flex-1">
+        {/* Left pane: scene list + properties */}
         <div
+          id="editor-pane"
           className="min-w-0 overflow-hidden"
           style={{ width: `${leftPaneWidth}%`, flexShrink: 0 }}
         >
@@ -78,8 +82,21 @@ export default function App() {
           onMouseDown={handleDividerMouseDown}
         />
 
-        <div className="min-w-0 flex-1 overflow-hidden">
-          <ThreeViewport />
+        {/* Right pane: toolbar (visual only) + 3D viewport + shape sidebar (visual only) */}
+        <div id="viewport-pane" className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          {activeMode === 'visual' && <VisualToolbar />}
+          <div id="viewport-area" className="flex flex-1 overflow-hidden min-h-0">
+            {/* Wrapper gives ThreeViewport a shrinkable flex slot so the canvas
+                never occludes the shape sidebar when it remounts. */}
+            <div className="flex-1 min-w-0 overflow-hidden">
+              <ThreeViewport />
+            </div>
+            {activeMode === 'visual' && (
+              <div className="w-36 flex-shrink-0 border-l border-gray-300 dark:border-gray-700">
+                <ShapeSidebar />
+              </div>
+            )}
+          </div>
         </div>
 
         {/* AI Panel — right side, fixed 360px */}

@@ -595,6 +595,14 @@ Add 10 new shape types to the visual editor sidebar and viewport renderer:
 - [x] All mutating tools go through Command system (undo/redo works)
 - [x] `pnpm typecheck && pnpm test` pass
 
+
+### Task 7
+- [ ] Wireframe view not working;
+- [ ] When using hole, union, etc, 3d not rendering changes;
+- [ ]  When opening a file the error pops up: Open failed: File System Access API is not supported in this browser. Use Chrome or Edge. This should work in every browser.
+- [ ]  When saving a file the error pops up: Open failed: File System Access API is not supported in this browser. Use Chrome or Edge. This should work in every browser.
+- [ ]  When pasting the file inside model/model.scad in code tab visualization is not correct and there no customization panel with options
+
 ---
 
 ## Phase 7 — PWA & Distribution
