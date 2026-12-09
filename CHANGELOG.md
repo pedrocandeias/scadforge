@@ -1,3 +1,7 @@
+## [0.2.3] - 2026-12-09
+
+- fix: enable software WebGL for Firefox CI tests and run the required gate under Xvfb on GPU-less runners (.github/workflows/check.yml, apps/web/playwright.config.ts)
+
 ## [0.2.2] - 2026-12-09
 
 - fix: pin CI to Ubuntu 24.04 because the locked Playwright version cannot install browsers on the Ubuntu 26.04 runner selected by ubuntu-latest (.github/workflows/check.yml)

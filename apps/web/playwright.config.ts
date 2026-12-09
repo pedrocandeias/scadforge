@@ -14,7 +14,16 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        // CI has no GPU. Allow Mesa rendering through the workflow's Xvfb display.
+        launchOptions: process.env['CI']
+          ? { firefoxUserPrefs: { 'webgl.force-enabled': true } }
+          : {},
+      },
+    },
   ],
   webServer: {
     command: 'pnpm dev',

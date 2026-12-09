@@ -1,7 +1,7 @@
 # IMPLEMENTATION_NOTES.md — Tricky Parts & Gotchas
 
 This file documents known hard problems, recommended approaches, and pitfalls
-to avoid. Read the relevant section before starting each task. Updated for 0.2.2
+to avoid. Read the relevant section before starting each task. Updated for 0.2.3
 (2026-12-09); see [ARCHITECTURE.md](ARCHITECTURE.md) for the current system and
 [TESTING.md](TESTING.md) for required checks. Examples below are focused sketches,
 not replacements for the referenced implementation.
@@ -478,6 +478,12 @@ Ubuntu 26.04 and failed during browser installation: the locked Playwright 1.58.
 does not support that OS. Keep the runner image compatible with the locked
 browser tooling; validate OS changes explicitly rather than relying on a moving
 runner label. This failure occurred before `pnpm check` started.
+
+Firefox also needs a display for software WebGL on GPU-less Linux runners. CI
+runs the gate under `xvfb-run` with `LIBGL_ALWAYS_SOFTWARE=1`, and the Firefox
+project enables `webgl.force-enabled` only in CI. Without this setup the viewport
+throws during startup (`AllowWebgl2:false`) and all Firefox tests time out at
+their first interaction, even while Chromium passes.
 
 Run `pnpm check` after implementation changes. It runs type checking (including
 browser tests), lint, unit/component tests, the production build and both

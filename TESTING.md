@@ -32,6 +32,11 @@ browsers and runs this same gate on every push and pull request. Focused tests
 CI uploads those files and the HTML report as artifacts. The workflow takes effect
 once it is pushed. Repository branch protection can require its check separately.
 
+On GPU-less Linux machines, reproduce CI with
+`CI=true LIBGL_ALWAYS_SOFTWARE=1 xvfb-run --auto-servernum pnpm check`. Xvfb supplies
+the display Firefox needs for software WebGL; the Firefox project allows WebGL
+in CI. Local runs keep the browser default preferences.
+
 ## Regression coverage
 
 Existing unit tests cover both directions of visual and graph conversion, the
