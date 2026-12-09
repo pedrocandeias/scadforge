@@ -1,22 +1,7 @@
 import type { Command, SceneObject } from '@openscad-studio/ui';
 import { useSceneStore } from '../stores/scene-store';
+import { cloneObject } from './clone-object';
 import { syncSource } from '../serialization/sync-source';
-
-function deepCloneWithNewIds(obj: SceneObject, dx: number, dy: number): SceneObject {
-  return {
-    ...obj,
-    id: crypto.randomUUID(),
-    transform: {
-      ...obj.transform,
-      position: {
-        x: obj.transform.position.x + dx,
-        y: obj.transform.position.y + dy,
-        z: obj.transform.position.z,
-      },
-    },
-    children: obj.children.map((c) => deepCloneWithNewIds(c, 0, 0)),
-  };
-}
 
 export class DuplicateCommand implements Command {
   readonly type = 'duplicate';
@@ -31,7 +16,14 @@ export class DuplicateCommand implements Command {
   execute(): void {
     const { scene, setObjects, setSelected } = useSceneStore.getState();
     const sources = scene.objects.filter((o) => this.sourceIds.includes(o.id));
-    this.copies = sources.map((o) => deepCloneWithNewIds(o, 10, 10));
+    if (this.copies.length === 0) {
+      this.copies = sources.map((obj) => {
+        const copy = cloneObject(obj);
+        copy.transform.position.x += 10;
+        copy.transform.position.y += 10;
+        return copy;
+      });
+    }
     setObjects([...scene.objects, ...this.copies]);
     setSelected(this.copies.map((c) => c.id));
     syncSource();

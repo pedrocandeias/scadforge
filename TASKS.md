@@ -27,12 +27,14 @@ all pieces are visible before any of them are real.
 ## Scaffold Pass — Full Project Skeleton
 
 Create every file listed below as a stub. Stubs must:
+
 - Export the correct named symbols (functions, components, stores, types)
 - Have correct TypeScript signatures (no `any`)
 - Compile cleanly
 - Not necessarily do anything yet (can `return null`, `throw new Error('TODO')`, etc.)
 
 ### S1 — Monorepo Root
+
 - [x] `package.json` (already created — verify scripts work)
 - [x] `pnpm-workspace.yaml` (already created)
 - [x] `tsconfig.base.json` (already created)
@@ -43,13 +45,16 @@ Create every file listed below as a stub. Stubs must:
 - [x] `vitest.workspace.ts`
 
 ### S2 — Package Stubs
+
 Each package needs a `package.json`, `tsconfig.json`, and `src/index.ts`:
+
 - [x] `packages/ui/` — exports all types from `types.ts` + stub components
 - [x] `packages/wasm-csg/` — exports `CSGWorkerClient` stub
 - [x] `packages/wasm-openscad/` — exports `OpenSCADWorkerClient` stub
 - [x] `packages/lsp/` — exports `startLSP` stub
 
 ### S3 — App Shell (`apps/web/`)
+
 - [x] `vite.config.ts`
 - [x] `tailwind.config.ts`
 - [x] `postcss.config.js`
@@ -64,6 +69,7 @@ Each package needs a `package.json`, `tsconfig.json`, and `src/index.ts`:
 - [x] `src/stores/ui-store.ts` — stub
 
 ### S4 — Visual Editor Stubs
+
 - [x] `src/visual-editor/VisualEditor.tsx` — renders `<div>Visual Editor TODO</div>`
 - [x] `src/visual-editor/PrimitiveLibrary.tsx` — stub
 - [x] `src/visual-editor/PropertiesPanel.tsx` — stub
@@ -72,6 +78,7 @@ Each package needs a `package.json`, `tsconfig.json`, and `src/index.ts`:
 - [x] `src/visual-editor/SelectionManager.ts` — stub class
 
 ### S5 — Node Editor Stubs
+
 - [x] `src/node-editor/NodeEditor.tsx` — renders `<div>Node Graph TODO</div>`
 - [x] `src/node-editor/NodeCanvas.tsx` — stub
 - [x] `src/node-editor/NodePalette.tsx` — stub
@@ -85,14 +92,17 @@ Each package needs a `package.json`, `tsconfig.json`, and `src/index.ts`:
 - [x] `src/node-editor/layout.ts` — stub `autoLayout()` function
 
 ### S6 — Code Editor Stubs
+
 - [x] `src/code-editor/CodeEditor.tsx` — renders Monaco stub
 - [x] `src/code-editor/openscad-language.ts` — stub `registerOpenSCADLanguage()`
 - [x] `src/code-editor/lsp-client.ts` — stub `createLSPClient()`
 
 ### S7 — Viewport Stub
+
 - [x] `src/viewport/ThreeViewport.tsx` — renders `<canvas>` with "Viewport TODO"
 
 ### S8 — Serialization Stubs
+
 - [x] `src/serialization/visual-to-code.ts` — stub `visualToCode(scene): string`
 - [x] `src/serialization/code-to-visual.ts` — stub `codeToVisual(src): SceneObject[]`
 - [x] `src/serialization/graph-to-code.ts` — stub `graphToCode(graph): string`
@@ -101,12 +111,14 @@ Each package needs a `package.json`, `tsconfig.json`, and `src/index.ts`:
 - [x] `src/serialization/export-obj.ts` — stub `exportOBJ(mesh): string`
 
 ### S9 — Workers Stubs
+
 - [x] `src/workers/openscad-worker.ts` — stub Web Worker
 - [x] `src/workers/csg-worker.ts` — stub Web Worker
 - [x] `src/workers/openscad-worker-client.ts` — stub client
 - [x] `src/workers/csg-worker-client.ts` — stub client
 
 ### S10 — Commands Stubs
+
 - [x] `src/commands/index.ts` — exports all command types
 - [x] `src/commands/AddObjectCommand.ts` — stub
 - [x] `src/commands/DeleteObjectCommand.ts` — stub
@@ -116,12 +128,15 @@ Each package needs a `package.json`, `tsconfig.json`, and `src/index.ts`:
 - [x] `src/commands/CodeEditCommand.ts` — stub
 
 ### S11 — Project & Toolbar Stubs
+
 - [x] `src/project/ProjectManager.ts` — stub
 - [x] `src/toolbar/Toolbar.tsx` — stub with mode tabs + export button
 - [x] `src/console/Console.tsx` — stub
 
 ### S12 — Test File Stubs
+
 Create a passing stub test for every serialization file and every store:
+
 - [x] `src/serialization/visual-to-code.test.ts`
 - [x] `src/serialization/code-to-visual.test.ts`
 - [x] `src/serialization/graph-to-code.test.ts`
@@ -135,6 +150,7 @@ Create a passing stub test for every serialization file and every store:
 - [x] `tests/e2e/code-editor.spec.ts` — Playwright stub
 
 **Scaffold pass complete when:**
+
 - `pnpm install` succeeds
 - `pnpm dev` serves the app (mode switcher visible, three placeholder panes)
 - `pnpm typecheck` passes with zero errors
@@ -146,21 +162,27 @@ Create a passing stub test for every serialization file and every store:
 ## Phase 1 — Shared Infrastructure
 
 ### Task 1.1 — Zustand Stores
+
 Implement all stores with correct types and behaviour.
 
 **Stores to implement:**
 
 `source-store.ts`:
+
 ```typescript
 { source: string, syncOrigin: 'code'|'visual'|'graph'|null, setSource(src, origin) }
 ```
 
 `ui-store.ts`:
+
 ```typescript
-{ activeMode: EditorMode, viewportMode, leftPaneWidth, consoleOpen, theme }
+{
+  activeMode: (EditorMode, viewportMode, leftPaneWidth, consoleOpen, theme);
+}
 ```
 
 `history-store.ts`:
+
 ```typescript
 { execute(cmd), undo(), redo(), canUndo, canRedo, history: Command[] }
 ```
@@ -169,10 +191,12 @@ Implement all stores with correct types and behaviour.
 source changes from an external origin.
 
 **Tests to write / fill in:**
+
 - `source-store.test.ts`: setSource updates source; syncOrigin is set correctly
 - `history-store.test.ts`: execute/undo/redo; maxSize eviction; canUndo/canRedo flags
 
 **Acceptance Criteria:**
+
 - [x] All stores fully typed, no `any`
 - [x] `useSourceStore().setSource('cube(10);', 'visual')` updates source and syncOrigin
 - [x] Undo/redo works: execute 3 commands, undo 2, redo 1, state is correct
@@ -181,11 +205,13 @@ source changes from an external origin.
 ---
 
 ### Task 1.2 — App Shell Layout
+
 Implement the real layout: resizable split pane, mode tabs, toolbar, console.
 
 **Files:** `App.tsx`, `Toolbar.tsx`, `Console.tsx`
 
 Layout spec:
+
 ```
 ┌─────────────────────────────────────────────────────┐
 │  [Visual] [Graph] [Code]          [Export ▾] [⚙]   │  ← Toolbar
@@ -204,6 +230,7 @@ Layout spec:
 - `ui-store` persists `activeMode`, `leftPaneWidth`, `consoleOpen`
 
 **Acceptance Criteria:**
+
 - [x] All three modes render their placeholder components
 - [x] Dragging the divider resizes panes; persists on reload
 - [x] Console collapses/expands with animation
@@ -212,11 +239,13 @@ Layout spec:
 ---
 
 ### Task 1.3 — OpenSCAD WASM Worker
+
 Implement the render + parse worker pipeline.
 
 See `IMPLEMENTATION_NOTES.md §1, §2, §3` for WASM/Worker setup details.
 
 If the WASM binary doesn't exist yet, implement a **stub worker** that:
+
 - Returns a hardcoded unit cube mesh for any `render` request
 - Returns a minimal AST for any `parse` request
 - Logs a clear `[STUB]` console message so it's obvious
@@ -225,12 +254,14 @@ The stub must have the exact same message protocol as the real worker so
 swapping in the real WASM requires zero changes to consumer code.
 
 **Tests to fill in (`openscad-worker-client.test.ts`):**
+
 - Mock the worker; verify client sends correct message format
 - Verify client resolves the promise on `render-result`
 - Verify client rejects the promise on `error`
 - Verify concurrent requests are matched by `id`
 
 **Acceptance Criteria:**
+
 - [x] Worker loads without errors in the browser
 - [x] `client.render('cube(10);')` resolves with `{ vertices, faces, log }`
 - [x] `client.render('this is invalid (((')` resolves with an error result (not a rejection/crash)
@@ -241,11 +272,13 @@ swapping in the real WASM requires zero changes to consumer code.
 ---
 
 ### Task 1.4 — Three.js Viewport
+
 Implement the shared 3D viewport.
 
 See `IMPLEMENTATION_NOTES.md §11` for Three.js memory management.
 
 **Requirements:**
+
 - Perspective camera, orbit/pan/zoom (use `three/examples/jsm/controls/OrbitControls`)
 - Accepts `mesh: Mesh | null` and `error: string | null` as props
 - Grid helper on XY plane; axis helper in bottom-left corner
@@ -256,6 +289,7 @@ See `IMPLEMENTATION_NOTES.md §11` for Three.js memory management.
 - Subscribes to WASM worker renders triggered by `source-store` changes
 
 **Acceptance Criteria:**
+
 - [x] Renders the stub cube from Task 1.3 correctly
 - [x] Orbit, pan, zoom all work with mouse
 - [x] Wireframe toggle works
@@ -268,6 +302,7 @@ See `IMPLEMENTATION_NOTES.md §11` for Three.js memory management.
 ## Phase 2 — Visual Editor
 
 ### Task 2.1 — Serialization: Visual ↔ Code
+
 See `IMPLEMENTATION_NOTES.md §7` for sync loop prevention.
 
 **`visual-to-code.ts`** — implement for all primitive types + booleans + transforms.
@@ -297,6 +332,7 @@ it('round-trips: codeToVisual(visualToCode(scene)) ≅ scene', ...)
 ```
 
 **Acceptance Criteria:**
+
 - [x] All unit tests pass
 - [x] Round-trip test passes for all 6 primitive types
 - [x] Round-trip test passes for nested booleans (difference inside union)
@@ -305,6 +341,7 @@ it('round-trips: codeToVisual(visualToCode(scene)) ≅ scene', ...)
 ---
 
 ### Task 2.2 — Primitive Library + Scene Add
+
 Implement the sidebar and the add-object flow.
 
 **Files:** `PrimitiveLibrary.tsx`, `AddObjectCommand.ts`, `scene-store.ts`
@@ -314,6 +351,7 @@ Implement the sidebar and the add-object flow.
 - Default positions: place at `(0, 0, 0)` with sensible default params
 
 **Acceptance Criteria:**
+
 - [x] Clicking Box adds a box; code view updates to `cube([20,20,20])`
 - [x] All 6 primitives add correctly
 - [x] Undo removes the added object
@@ -321,11 +359,13 @@ Implement the sidebar and the add-object flow.
 ---
 
 ### Task 2.3 — Selection, Properties Panel & Transform Gizmo
+
 **Files:** `SelectionManager.ts`, `PropertiesPanel.tsx`, `TransformGizmo.tsx`
 
 See `IMPLEMENTATION_NOTES.md` — use Three.js `TransformControls`.
 
 **Acceptance Criteria:**
+
 - [x] Click selects; Shift+click multi-selects; click empty deselects
 - [x] Bounding box renders on selected object
 - [x] Editing position/rotation/scale in panel dispatches `TransformCommand`
@@ -337,9 +377,11 @@ See `IMPLEMENTATION_NOTES.md` — use Three.js `TransformControls`.
 ---
 
 ### Task 2.4 — Snap & Workplane
+
 **Files:** `Workplane.tsx`, `GridSettings` in `ui-store`
 
 **Acceptance Criteria:**
+
 - [x] Objects snap to configured grid increment on move
 - [x] Snap increment selector in toolbar works
 - [x] Holding Shift disables snap temporarily
@@ -348,9 +390,11 @@ See `IMPLEMENTATION_NOTES.md` — use Three.js `TransformControls`.
 ---
 
 ### Task 2.5 — Boolean Operations
+
 **Files:** `BooleanGroupCommand.ts`, boolean toolbar buttons
 
 **Acceptance Criteria:**
+
 - [x] Select 2 objects → Union → renders `union()` in code
 - [x] Select 2 objects → Subtract → renders `difference()`
 - [x] Manifold CSG worker previews the boolean in the viewport
@@ -362,6 +406,7 @@ See `IMPLEMENTATION_NOTES.md` — use Three.js `TransformControls`.
 ## Phase 3 — Node Graph Editor
 
 ### Task 3.1 — Serialization: Graph ↔ Code
+
 See `IMPLEMENTATION_NOTES.md §8` for the best-effort AST → graph approach.
 
 **Tests to fill in (`graph-to-code.test.ts`, `code-to-graph.test.ts`):**
@@ -383,6 +428,7 @@ it('round-trips primitive + boolean + transform graph', ...)
 ```
 
 **Acceptance Criteria:**
+
 - [x] All unit tests pass
 - [x] Round-trip for primitive + boolean + transform nodes
 - [x] Unconnected number ports → module parameters in generated code
@@ -391,6 +437,7 @@ it('round-trips primitive + boolean + transform graph', ...)
 ---
 
 ### Task 3.2 — React Flow Canvas
+
 Implement the node canvas with typed port validation.
 
 See `IMPLEMENTATION_NOTES.md §4` for typed port connection enforcement.
@@ -400,9 +447,11 @@ Each node shows: title bar (coloured by category), input port handles (left),
 output port handles (right), inline value editors for unconnected inputs.
 
 Port colours:
+
 - Geometry `#4A90D9`, Number `#7ED321`, Vector `#9B59B6`, String `#F39C12`, Boolean `#E74C3C`
 
 **Acceptance Criteria:**
+
 - [x] Canvas renders nodes draggably with minimap
 - [x] All node types from S5 render with correct ports
 - [x] Mismatched port connection shows red indicator, does not connect
@@ -412,9 +461,11 @@ Port colours:
 ---
 
 ### Task 3.3 — Node Palette, Search & Auto-Layout ✅
+
 **Files:** `NodePalette.tsx`, `layout.ts`
 
 **Acceptance Criteria:**
+
 - [x] Spacebar / right-click opens searchable palette
 - [x] Typing filters by name and category
 - [x] Enter or click adds node at cursor position
@@ -426,9 +477,11 @@ Port colours:
 ## Phase 4 — Code Editor ✅
 
 ### Task 4.1 — Monaco + OpenSCAD Syntax ✅
+
 See `IMPLEMENTATION_NOTES.md §5, §6` for Monaco Vite setup and language registration.
 
 **Acceptance Criteria:**
+
 - [x] Keywords (`module`, `for`, `if`) highlighted in blue
 - [x] Built-ins (`cube`, `sphere`, `union`) highlighted in teal
 - [x] Comments, strings, numbers highlighted correctly
@@ -439,6 +492,7 @@ See `IMPLEMENTATION_NOTES.md §5, §6` for Monaco Vite setup and language regist
 ---
 
 ### Task 4.2 — LSP Completions & Hover ✅
+
 **File:** `lsp-client.ts`
 
 Minimum viable: completions + hover for all built-in OpenSCAD functions.
@@ -451,6 +505,7 @@ Implement as a Monaco completion/hover provider (no full LSP needed for Phase 4)
 `echo`, `assert`, `for`, `let`, `each`, `$fn`, `$fs`, `$fa`
 
 **Acceptance Criteria:**
+
 - [x] Typing `sph` in the editor suggests `sphere` with signature
 - [x] Hovering `cube` shows: signature, parameter descriptions
 - [x] Completions trigger on `.`, `(`, and after identifiers
@@ -460,9 +515,11 @@ Implement as a Monaco completion/hover provider (no full LSP needed for Phase 4)
 ## Phase 5 — Export & Projects ✅
 
 ### Task 5.1 — STL + OBJ Export ✅
+
 See `IMPLEMENTATION_NOTES.md §9, §10`.
 
 **Tests (`export-stl.test.ts`):**
+
 ```typescript
 it('produces a valid 84 + n*50 byte binary STL', ...)
 it('triangle count in header matches actual triangles', ...)
@@ -470,6 +527,7 @@ it('normals are non-zero', ...)
 ```
 
 **Acceptance Criteria:**
+
 - [x] Unit tests pass
 - [x] Exported STL opens in PrusaSlicer without errors
 - [x] Exported OBJ opens in Blender without errors
@@ -478,11 +536,13 @@ it('normals are non-zero', ...)
 ---
 
 ### Task 5.2 — Project Open/Save ✅
+
 **File:** `ProjectManager.ts`
 
 Reads/writes `main.scad` + `graph.json` via File System Access API.
 
 **Acceptance Criteria:**
+
 - [x] "Open project folder" reads `main.scad`, populates all three editor modes
 - [x] "Save" writes current source to `main.scad`
 - [x] "Save" writes graph layout to `graph.json`
@@ -494,6 +554,7 @@ Reads/writes `main.scad` + `graph.json` via File System Access API.
 ### Task 5.3 — UI Polish ✅
 
 **Acceptance Criteria:**
+
 - [x] Dark/light theme toggle (persisted to localStorage)
 - [x] Keyboard shortcuts panel (`?` button / key)
 - [x] Delete primitive (Delete/Backspace key + × button in scene list)
@@ -505,6 +566,7 @@ Reads/writes `main.scad` + `graph.json` via File System Access API.
 ### Task 5.4 — Real WASM Renderer ✅
 
 **Acceptance Criteria:**
+
 - [x] OpenSCAD WASM worker renders real geometry (not stub cube)
 - [x] Render errors show in console without clearing last good geometry
 - [x] Render time shown in console header
@@ -519,6 +581,7 @@ Fill in Playwright stubs as features land. Each spec should test the
 **user-visible behaviour**, not implementation details:
 
 **`visual-editor.spec.ts`**
+
 ```typescript
 test('add a sphere, see it in the viewport and code editor', ...)
 test('subtract one shape from another, code shows difference()', ...)
@@ -526,12 +589,14 @@ test('undo removes last added shape', ...)
 ```
 
 **`node-editor.spec.ts`**
+
 ```typescript
 test('add a sphere node, connect to output, viewport renders sphere', ...)
 test('connect a number node to sphere radius, change value, viewport updates', ...)
 ```
 
 **`code-editor.spec.ts`**
+
 ```typescript
 test('type cube(20); and see a cube in the viewport', ...)
 test('syntax error shows red underline', ...)
@@ -543,24 +608,26 @@ test('autocomplete suggests sphere when typing sph', ...)
 ## Phase 6 — Visual Editor Expansion (IN PROGRESS)
 
 ### Task 6.1 — New Primitives ✅
+
 **Files:** `apps/web/src/visual-editor/PrimitiveLibrary.tsx`, `apps/web/src/viewport/ThreeViewport.tsx`, `packages/ui/src/types.ts`
 
 Add 10 new shape types to the visual editor sidebar and viewport renderer:
 
-| Shape | OpenSCAD mapping |
-|---|---|
-| Pyramid | `linear_extrude(h) polygon(...)` |
-| Wedge | `linear_extrude(h) polygon(...)` |
-| Tube | `difference() { cylinder(...); cylinder(...); }` |
-| Rounded Box | `minkowski() { cube(...); sphere(r); }` |
-| Roof | triangular prism via `polyhedron` |
-| Round Roof | `rotate_extrude` arc |
+| Shape       | OpenSCAD mapping                                 |
+| ----------- | ------------------------------------------------ |
+| Pyramid     | `linear_extrude(h) polygon(...)`                 |
+| Wedge       | `linear_extrude(h) polygon(...)`                 |
+| Tube        | `difference() { cylinder(...); cylinder(...); }` |
+| Rounded Box | `minkowski() { cube(...); sphere(r); }`          |
+| Roof        | triangular prism via `polyhedron`                |
+| Round Roof  | `rotate_extrude` arc                             |
 | Half Sphere | `intersection() { sphere(r); cube([2r,2r,r]); }` |
-| Ring | `rotate_extrude(360) translate([R,0]) circle(r)` |
-| Polygon | `linear_extrude(h) polygon(points)` |
-| Icosahedron | `polyhedron(points, faces)` |
+| Ring        | `rotate_extrude(360) translate([R,0]) circle(r)` |
+| Polygon     | `linear_extrude(h) polygon(points)`              |
+| Icosahedron | `polyhedron(points, faces)`                      |
 
 **Acceptance Criteria:**
+
 - [x] All 10 shapes appear in the sidebar under appropriate categories
 - [x] Each shape renders correctly in the Three.js viewport
 - [x] Each shape generates valid OpenSCAD code via `visual-to-code.ts`
@@ -569,48 +636,57 @@ Add 10 new shape types to the visual editor sidebar and viewport renderer:
 ---
 
 ### Task 6.2 — Drag & Drop from Sidebar ✅
-**Files:** `PrimitiveLibrary.tsx`, `VisualEditor.tsx`
+
+**Files:** `PrimitiveLibrary.tsx`, `ThreeViewport.tsx`, `placement.ts`, `object-geometry.ts`
 
 **Acceptance Criteria:**
+
 - [x] Drag a shape from the sidebar into the 3D viewport to place it
-- [x] Drop position is snapped to grid (uses `gridSettings.snapIncrement`)
-- [x] Shape appears at dropped XY position, z=0
+- [x] Ghost preview follows the picked workplane or object face
+- [x] Drop honors grid snapping and Shift bypass
+- [x] Geometry rests on the picked surface using preview bounds; a centered 20-unit
+      box rests on the workplane with origin z=10, while a non-centered cylinder has
+      origin z=0. Curved/boolean bounds remain approximate.
 
 ---
 
 ### Task 6.3 — TinkerCAD Tools ✅
+
 **Files:** `VisualEditor.tsx`, new command files
 
-| Tool | Description |
-|---|---|
-| Duplicate | Copy selected object(s); place at +10,+10 offset |
-| Mirror | Mirror selected object across X, Y, or Z axis |
-| Color Picker | Set per-object colour (stored in `SceneObject.color`) |
-| Group/Ungroup | Nest selected objects under a `union()` parent / flatten |
-| Align & Distribute | Align selected objects to left/right/top/bottom/centre |
-| Ruler | Click two points in viewport; show distance overlay |
+| Tool          | Description                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| Duplicate     | Copy selected object(s); place at +10,+10 offset; retain IDs through redo                    |
+| Mirror        | Create copies reflected across world-origin X, Y, or Z planes                                |
+| Color Picker  | Set per-object colour (stored in `SceneObject.color`)                                        |
+| Group/Ungroup | Nest selected objects under a `union()` parent / flatten                                     |
+| Align         | Align preview bounds along X/Y/Z edges or centers; even-spacing distribution remains planned |
+| Ruler         | Pick two surface/workplane points; show markers, coordinates and distance                    |
 
 **Acceptance Criteria:**
+
 - [x] All 6 tools accessible from toolbar or right-click context menu
 - [x] All mutating tools go through Command system (undo/redo works)
 - [x] `pnpm typecheck && pnpm test` pass
 
-
 ### Task 7
+
 - [ ] Wireframe view not working;
 - [ ] When using hole, union, etc, 3d not rendering changes;
-- [ ]  When opening a file the error pops up: Open failed: File System Access API is not supported in this browser. Use Chrome or Edge. This should work in every browser.
-- [ ]  When saving a file the error pops up: Open failed: File System Access API is not supported in this browser. Use Chrome or Edge. This should work in every browser.
-- [ ]  When pasting the file inside model/model.scad in code tab visualization is not correct and there no customization panel with options
+- [ ] When opening a file the error pops up: Open failed: File System Access API is not supported in this browser. Use Chrome or Edge. This should work in every browser.
+- [ ] When saving a file the error pops up: Open failed: File System Access API is not supported in this browser. Use Chrome or Edge. This should work in every browser.
+- [ ] When pasting the file inside model/model.scad in code tab visualization is not correct and there no customization panel with options
 
 ---
 
 ## Phase 7 — PWA & Distribution
 
 ### Task 7.1 — PWA Support
+
 **Files:** `apps/web/public/manifest.json`, `apps/web/src/sw.ts`, `vite.config.ts`
 
 **Acceptance Criteria:**
+
 - [ ] `manifest.json` with name, icons, display: standalone
 - [ ] Service worker caches app shell for offline use
 - [ ] Lighthouse PWA score ≥ 90

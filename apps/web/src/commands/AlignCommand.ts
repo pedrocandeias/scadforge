@@ -1,18 +1,20 @@
 import type { Command, SceneObject } from '@openscad-studio/ui';
+import { Box3, Vector3 } from 'three';
 import { useSceneStore } from '../stores/scene-store';
 import { syncSource } from '../serialization/sync-source';
+import { objectBounds } from '../visual-editor/object-geometry';
 
 export type AlignType =
-  | 'left'    // min X
-  | 'right'   // max X
-  | 'centerX' // average X
-  | 'front'   // min Y
-  | 'back'    // max Y
-  | 'centerY' // average Y
-  | 'bottom'  // min Z
-  | 'top'     // max Z
-  | 'centerZ' // average Z
-  | 'center'; // centroid XY
+  | 'left'
+  | 'right'
+  | 'centerX'
+  | 'front'
+  | 'back'
+  | 'centerY'
+  | 'bottom'
+  | 'top'
+  | 'centerZ'
+  | 'center';
 
 export class AlignCommand implements Command {
   readonly type = 'align';
@@ -29,45 +31,33 @@ export class AlignCommand implements Command {
   execute(): void {
     const { scene, setObjects } = useSceneStore.getState();
     this.previousObjects = scene.objects;
-
     const targets = scene.objects.filter((o) => this.objectIds.includes(o.id));
     if (targets.length < 2) return;
-
-    const xs = targets.map((o) => o.transform.position.x);
-    const ys = targets.map((o) => o.transform.position.y);
-    const zs = targets.map((o) => o.transform.position.z);
-
-    const targetX = this.alignType === 'left'    ? Math.min(...xs)
-                  : this.alignType === 'right'   ? Math.max(...xs)
-                  : this.alignType === 'centerX' || this.alignType === 'center'
-                    ? xs.reduce((a, b) => a + b, 0) / xs.length
-                  : null;
-
-    const targetY = this.alignType === 'front'   ? Math.min(...ys)
-                  : this.alignType === 'back'    ? Math.max(...ys)
-                  : this.alignType === 'centerY' || this.alignType === 'center'
-                    ? ys.reduce((a, b) => a + b, 0) / ys.length
-                  : null;
-
-    const targetZ = this.alignType === 'bottom'  ? Math.min(...zs)
-                  : this.alignType === 'top'     ? Math.max(...zs)
-                  : this.alignType === 'centerZ' ? zs.reduce((a, b) => a + b, 0) / zs.length
-                  : null;
-
-    setObjects(scene.objects.map((o) => {
-      if (!this.objectIds.includes(o.id)) return o;
-      return {
-        ...o,
-        transform: {
-          ...o.transform,
-          position: {
-            x: targetX !== null ? targetX : o.transform.position.x,
-            y: targetY !== null ? targetY : o.transform.position.y,
-            z: targetZ !== null ? targetZ : o.transform.position.z,
-          },
-        },
-      };
-    }));
+    const bounds = new Map(targets.map((o) => [o.id, objectBounds(o)]));
+    // Never invent bounds for unsupported source or silently align only part of a selection.
+    if ([...bounds.values()].some((box) => box === null)) return;
+    const combined = new Box3();
+    for (const box of bounds.values()) if (box) combined.union(box);
+    const center = combined.getCenter(new Vector3());
+    const align = this.alignType;
+    setObjects(
+      scene.objects.map((obj) => {
+        const box = bounds.get(obj.id);
+        if (!box) return obj;
+        const ownCenter = box.getCenter(new Vector3());
+        const position = { ...obj.transform.position };
+        if (align === 'left') position.x += combined.min.x - box.min.x;
+        if (align === 'right') position.x += combined.max.x - box.max.x;
+        if (align === 'front') position.y += combined.min.y - box.min.y;
+        if (align === 'back') position.y += combined.max.y - box.max.y;
+        if (align === 'bottom') position.z += combined.min.z - box.min.z;
+        if (align === 'top') position.z += combined.max.z - box.max.z;
+        if (align === 'centerX' || align === 'center') position.x += center.x - ownCenter.x;
+        if (align === 'centerY' || align === 'center') position.y += center.y - ownCenter.y;
+        if (align === 'centerZ') position.z += center.z - ownCenter.z;
+        return { ...obj, transform: { ...obj.transform, position } };
+      }),
+    );
     syncSource();
   }
 

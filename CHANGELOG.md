@@ -1,3 +1,12 @@
+## [0.3.0] - 2026-12-09
+
+- feat: add sidebar drag previews and surface placement with grid snapping and Shift bypass (apps/web/src/viewport/ThreeViewport.tsx, apps/web/src/visual-editor/placement.ts)
+- fix: retain duplicate IDs across redo, create mirrored copies across world axes, and align transformed object bounds on X/Y/Z (apps/web/src/commands/)
+- feat: show mixed selection colors and measure surface points with ruler markers, coordinates and distance while preserving selection (apps/web/src/visual-editor/VisualToolbar.tsx, apps/web/src/viewport/ThreeViewport.tsx)
+- fix: match preview rotations and clipped primitive bounds to generated OpenSCAD for placement and alignment (apps/web/src/visual-editor/object-geometry.ts, apps/web/src/visual-editor/TransformGizmo.tsx)
+- test: cover visual tool history, geometry bounds, placement, colors and ruler interactions (apps/web/src/commands/visual-tools.test.ts, apps/web/src/visual-editor/placement.test.ts, apps/web/tests/e2e/visual-tools.spec.ts)
+- docs: remove README icons and reconcile visual editor feature status (README.md, ROADMAP.md, TODO.md, TASKS.md, ARCHITECTURE.md, TESTING.md, IMPLEMENTATION_NOTES.md)
+
 ## [0.2.3] - 2026-12-09
 
 - fix: enable software WebGL for Firefox CI tests and run the required gate under Xvfb on GPU-less runners (.github/workflows/check.yml, apps/web/playwright.config.ts)

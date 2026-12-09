@@ -1,3 +1,4 @@
+import { primitiveDragType } from './placement';
 import type { PrimitiveType } from '@openscad-studio/ui';
 
 interface PrimitiveDef {
@@ -196,32 +197,32 @@ const CATEGORIES: Category[] = [
   {
     label: 'Basic',
     items: [
-      { type: 'box',      label: 'Box',      icon: <BoxIcon /> },
-      { type: 'sphere',   label: 'Sphere',   icon: <SphereIcon /> },
+      { type: 'box', label: 'Box', icon: <BoxIcon /> },
+      { type: 'sphere', label: 'Sphere', icon: <SphereIcon /> },
       { type: 'cylinder', label: 'Cylinder', icon: <CylinderIcon /> },
-      { type: 'cone',     label: 'Cone',     icon: <ConeIcon /> },
-      { type: 'torus',    label: 'Torus',    icon: <TorusIcon /> },
+      { type: 'cone', label: 'Cone', icon: <ConeIcon /> },
+      { type: 'torus', label: 'Torus', icon: <TorusIcon /> },
     ],
   },
   {
     label: 'Extruded',
     items: [
-      { type: 'pyramid',     label: 'Pyramid',    icon: <PyramidIcon /> },
-      { type: 'wedge',       label: 'Wedge',      icon: <WedgeIcon /> },
-      { type: 'polygon',     label: 'Polygon',    icon: <PolygonIcon /> },
-      { type: 'roof',        label: 'Roof',       icon: <RoofIcon /> },
-      { type: 'round-roof',  label: 'Round Roof', icon: <RoundRoofIcon /> },
+      { type: 'pyramid', label: 'Pyramid', icon: <PyramidIcon /> },
+      { type: 'wedge', label: 'Wedge', icon: <WedgeIcon /> },
+      { type: 'polygon', label: 'Polygon', icon: <PolygonIcon /> },
+      { type: 'roof', label: 'Roof', icon: <RoofIcon /> },
+      { type: 'round-roof', label: 'Round Roof', icon: <RoundRoofIcon /> },
     ],
   },
   {
     label: 'Special',
     items: [
-      { type: 'tube',        label: 'Tube',        icon: <TubeIcon /> },
-      { type: 'ring',        label: 'Ring',        icon: <RingIcon /> },
+      { type: 'tube', label: 'Tube', icon: <TubeIcon /> },
+      { type: 'ring', label: 'Ring', icon: <RingIcon /> },
       { type: 'half-sphere', label: 'Half Sphere', icon: <HalfSphereIcon /> },
-      { type: 'rounded-box', label: 'Round Box',   icon: <RoundedBoxIcon /> },
+      { type: 'rounded-box', label: 'Round Box', icon: <RoundedBoxIcon /> },
       { type: 'icosahedron', label: 'Icosahedron', icon: <IcosahedronIcon /> },
-      { type: 'text',        label: 'Text',        icon: <TextIcon /> },
+      { type: 'text', label: 'Text', icon: <TextIcon /> },
     ],
   },
 ];
@@ -232,7 +233,10 @@ interface Props {
 
 export function PrimitiveLibrary({ onAdd }: Props) {
   return (
-    <div id="shape-sidebar" className="flex h-full flex-col border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+    <div
+      id="shape-sidebar"
+      className="flex h-full flex-col border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
+    >
       <div className="border-b border-gray-200 dark:border-gray-700 px-3 py-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
           Shapes
@@ -252,6 +256,7 @@ export function PrimitiveLibrary({ onAdd }: Props) {
                   draggable
                   onDragStart={(e) => {
                     e.dataTransfer.setData('primitive-type', type);
+                    e.dataTransfer.setData(primitiveDragType(type), type);
                     e.dataTransfer.effectAllowed = 'copy';
                   }}
                   onClick={() => onAdd(type)}

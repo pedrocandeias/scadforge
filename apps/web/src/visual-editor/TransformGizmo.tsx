@@ -68,9 +68,18 @@ export function TransformGizmo({ sceneRefs }: Props) {
       if (!tc) return;
       // Don't hijack shortcuts when an input field is focused
       if (document.activeElement instanceof HTMLInputElement) return;
-      if (e.key === 'g') { tc.setMode('translate'); modeRef.current = 'translate'; }
-      if (e.key === 'r') { tc.setMode('rotate');    modeRef.current = 'rotate'; }
-      if (e.key === 's') { tc.setMode('scale');     modeRef.current = 'scale'; }
+      if (e.key === 'g') {
+        tc.setMode('translate');
+        modeRef.current = 'translate';
+      }
+      if (e.key === 'r') {
+        tc.setMode('rotate');
+        modeRef.current = 'rotate';
+      }
+      if (e.key === 's') {
+        tc.setMode('scale');
+        modeRef.current = 'scale';
+      }
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -91,12 +100,13 @@ export function TransformGizmo({ sceneRefs }: Props) {
       THREE.MathUtils.degToRad(t.rotation.x),
       THREE.MathUtils.degToRad(t.rotation.y),
       THREE.MathUtils.degToRad(t.rotation.z),
+      'ZYX',
     );
     proxy.scale.set(t.scale.x, t.scale.y, t.scale.z);
     scene.add(proxy);
 
     // Create TransformControls and attach to proxy.
-    const tc = new TransformControls(camera, renderer.domElement);;
+    const tc = new TransformControls(camera, renderer.domElement);
     tc.setMode(modeRef.current);
     tc.attach(proxy);
     scene.add(tc);
@@ -126,11 +136,7 @@ export function TransformGizmo({ sceneRefs }: Props) {
 
         // Snap position to grid increment (translate mode only, unless Shift held)
         const { gridSettings } = useUIStore.getState();
-        if (
-          gridSettings.enabled &&
-          !shiftHeldRef.current &&
-          modeRef.current === 'translate'
-        ) {
+        if (gridSettings.enabled && !shiftHeldRef.current && modeRef.current === 'translate') {
           const inc = gridSettings.snapIncrement;
           px = snapValue(px, inc);
           py = snapValue(py, inc);
@@ -164,8 +170,8 @@ export function TransformGizmo({ sceneRefs }: Props) {
       tcRef.current = null;
       controls.enabled = true;
     };
-  // Re-run when selected object changes identity or mode changes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Re-run when selected object changes identity or mode changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, activeMode]);
 
   return null;

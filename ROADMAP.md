@@ -83,15 +83,17 @@ Goal: more primitives, better interaction, TinkerCAD-level tools.
 - [ ] New primitives: Pyramid, Wedge, Tube, Rounded Box, Roof, Round Roof,
       Half Sphere, Ring, Polygon, Icosahedron
 - [ ] Sidebar categories: Basic / Curved / Advanced
-- [ ] Drag & drop from sidebar onto viewport (with ghost preview)
-- [ ] Drop position via raycasting onto workplane (not always origin)
-- [ ] Snap to face of existing objects on drop
-- [ ] Duplicate object (Ctrl+D)
-- [ ] Mirror tool (across X / Y / Z axis, creates copy)
-- [ ] Color picker per object (wraps in `color()`)
+- [x] Drag & drop from sidebar onto viewport (with ghost preview)
+- [x] Drop position via raycasting onto workplane (not always origin)
+- [x] Snap to face of existing objects on drop
+- [x] Duplicate object (Ctrl+D)
+- [x] Mirror tool (across X / Y / Z axis, creates copy)
+- [x] Color picker per object (wraps in `color()`)
 - [ ] Group / Ungroup (organizational union, children editable)
-- [ ] Align & Distribute (bounding-box align + even spacing, undoable)
-- [ ] Ruler / Measurement tool (click two points, show distance)
+- [x] Align transformed preview bounds along X / Y / Z (undoable; conservative
+      for curved/boolean shapes; unsupported source and text excluded)
+- [ ] Distribute selected objects with even spacing (undoable)
+- [x] Ruler / Measurement tool (click two points, show distance)
 
 ---
 
@@ -106,18 +108,21 @@ Goal: integrated AI features accessible from a toggleable side panel.
 - [ ] ✦ AI toolbar button (pulsing when generating, red dot on errors)
 
 **Chat Tab**
+
 - [ ] Streaming conversational assistant with current source as context
 - [ ] Code blocks in responses with "Apply to editor" / "Insert at cursor"
 - [ ] Suggested prompts when chat is empty
 - [ ] Session history (cleared on New Project)
 
 **Generate Tab**
+
 - [ ] Text-to-3D: natural language → OpenSCAD code → viewport preview
 - [ ] Accept replaces current source (undoable)
 - [ ] Node Graph Builder: natural language → code → codeToGraph() → canvas
 - [ ] Regenerate button
 
 **Explain Tab**
+
 - [ ] Auto-triggered on WASM render errors
 - [ ] "Explain & Fix" → streams explanation + corrected code
 - [ ] "Apply Fix" replaces source and re-renders (undoable)
@@ -125,6 +130,7 @@ Goal: integrated AI features accessible from a toggleable side panel.
 - [ ] "✦ Explain" button per error line in Console
 
 **Code Editor integration**
+
 - [ ] "✦ Ask AI" button in Monaco toolbar
 - [ ] Selected code pre-fills chat
 

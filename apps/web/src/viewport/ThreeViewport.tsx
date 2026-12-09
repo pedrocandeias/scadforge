@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { PrimitiveType, SceneObject, PrimitiveParams } from '@openscad-studio/ui';
+import type { SceneObject } from '@openscad-studio/ui';
 import { useRenderStore } from '../stores/render-store';
 import { useUIStore } from '../stores/ui-store';
 import { useSceneStore } from '../stores/scene-store';
@@ -9,6 +9,13 @@ import { useHistoryStore } from '../stores/history-store';
 import { TransformGizmo, type GizmoSceneRefs } from '../visual-editor/TransformGizmo';
 import { ViewportControls } from './ViewportControls';
 import { makeDefaultObject } from '../visual-editor/makeDefaultObject';
+import {
+  makeGeometry,
+  applyTransform,
+  objectBounds,
+  objectMatrix,
+} from '../visual-editor/object-geometry';
+import { draggedPrimitive, placementPosition } from '../visual-editor/placement';
 import { AddObjectCommand } from '../commands/AddObjectCommand';
 
 const GRID_SIZE = 200;
@@ -18,151 +25,6 @@ interface SceneRefs extends GizmoSceneRefs {
   sceneMeshes: Map<string, THREE.Mesh>;
   gridHelper: THREE.GridHelper | null;
   frameId: number;
-}
-
-/** Build a Three.js geometry for a scene object. */
-function makeGeometry(obj: SceneObject): THREE.BufferGeometry {
-  switch (obj.type) {
-    case 'box': {
-      const p = obj.params as PrimitiveParams['box'];
-      return new THREE.BoxGeometry(p.width, p.depth, p.height);
-    }
-    case 'sphere': {
-      const p = obj.params as PrimitiveParams['sphere'];
-      return new THREE.SphereGeometry(p.radius, 32, 32);
-    }
-    case 'cylinder': {
-      const p = obj.params as PrimitiveParams['cylinder'];
-      const geo = new THREE.CylinderGeometry(p.radius, p.radius, p.height, p.fn);
-      geo.rotateX(Math.PI / 2);
-      return geo;
-    }
-    case 'cone': {
-      const p = obj.params as PrimitiveParams['cone'];
-      const geo = new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, p.fn);
-      geo.rotateX(Math.PI / 2);
-      return geo;
-    }
-    case 'torus': {
-      const p = obj.params as PrimitiveParams['torus'];
-      return new THREE.TorusGeometry(p.outerRadius, p.tubeRadius, 16, 64);
-    }
-    case 'pyramid': {
-      const p = obj.params as PrimitiveParams['pyramid'];
-      // Base at Z=0, apex at Z=height — matches linear_extrude(scale=0) circle($fn=sides)
-      const geo = new THREE.CylinderGeometry(0, p.base / 2, p.height, p.sides);
-      geo.translate(0, p.height / 2, 0);
-      geo.rotateX(Math.PI / 2);
-      return geo;
-    }
-    case 'wedge': {
-      const p = obj.params as PrimitiveParams['wedge'];
-      // Match OpenSCAD: linear_extrude(height=depth) polygon([[0,0],[width,0],[0,height]])
-      // Triangle in XY plane, extruded along Z.
-      const shape = new THREE.Shape();
-      shape.moveTo(0, 0);
-      shape.lineTo(p.width, 0);
-      shape.lineTo(0, p.height);
-      shape.closePath();
-      return new THREE.ExtrudeGeometry(shape, { depth: p.depth, bevelEnabled: false });
-    }
-    case 'tube': {
-      const p = obj.params as PrimitiveParams['tube'];
-      const pts = [
-        new THREE.Vector2(p.innerRadius, 0),
-        new THREE.Vector2(p.outerRadius, 0),
-        new THREE.Vector2(p.outerRadius, p.height),
-        new THREE.Vector2(p.innerRadius, p.height),
-        new THREE.Vector2(p.innerRadius, 0),
-      ];
-      const geo = new THREE.LatheGeometry(pts, p.fn);
-      geo.rotateX(Math.PI / 2);
-      return geo;
-    }
-    case 'rounded-box': {
-      const p = obj.params as PrimitiveParams['rounded-box'];
-      // Viewport shows a regular box (rounding handled in OpenSCAD output)
-      return new THREE.BoxGeometry(p.width, p.depth, p.height);
-    }
-    case 'roof': {
-      const p = obj.params as PrimitiveParams['roof'];
-      // Match OpenSCAD: linear_extrude(height=depth) polygon([[-w/2,0],[w/2,0],[0,height]])
-      // Triangle in XY plane, extruded along Z.
-      const shape = new THREE.Shape();
-      shape.moveTo(-p.width / 2, 0);
-      shape.lineTo(p.width / 2, 0);
-      shape.lineTo(0, p.height);
-      shape.closePath();
-      return new THREE.ExtrudeGeometry(shape, { depth: p.depth, bevelEnabled: false });
-    }
-    case 'round-roof': {
-      const p = obj.params as PrimitiveParams['round-roof'];
-      const r = p.width / 2;
-      const shape = new THREE.Shape();
-      shape.moveTo(-r, 0);
-      shape.absarc(0, 0, r, Math.PI, 0, true);
-      shape.lineTo(-r, 0);
-      const geo = new THREE.ExtrudeGeometry(shape, {
-        depth: p.depth,
-        bevelEnabled: false,
-        curveSegments: p.fn,
-      });
-      geo.center();
-      geo.rotateX(-Math.PI / 2);
-      return geo;
-    }
-    case 'half-sphere': {
-      const p = obj.params as PrimitiveParams['half-sphere'];
-      return new THREE.SphereGeometry(
-        p.radius,
-        p.fn,
-        Math.ceil(p.fn / 2),
-        0,
-        Math.PI * 2,
-        0,
-        Math.PI / 2,
-      );
-    }
-    case 'ring': {
-      const p = obj.params as PrimitiveParams['ring'];
-      const pts = [
-        new THREE.Vector2(p.innerRadius, 0),
-        new THREE.Vector2(p.outerRadius, 0),
-        new THREE.Vector2(p.outerRadius, p.height),
-        new THREE.Vector2(p.innerRadius, p.height),
-        new THREE.Vector2(p.innerRadius, 0),
-      ];
-      const geo = new THREE.LatheGeometry(pts, p.fn);
-      geo.rotateX(Math.PI / 2);
-      return geo;
-    }
-    case 'polygon': {
-      const p = obj.params as PrimitiveParams['polygon'];
-      // Base at Z=0, top at Z=height — matches linear_extrude(height) circle($fn=sides)
-      const geo = new THREE.CylinderGeometry(p.radius, p.radius, p.height, p.sides);
-      geo.translate(0, p.height / 2, 0);
-      geo.rotateX(Math.PI / 2);
-      return geo;
-    }
-    case 'icosahedron': {
-      const p = obj.params as PrimitiveParams['icosahedron'];
-      return new THREE.IcosahedronGeometry(p.radius, 0);
-    }
-    default:
-      return new THREE.BoxGeometry(10, 10, 10);
-  }
-}
-
-/** Apply a SceneObject's transform to a Three.js Object3D (Z-up convention). */
-function applyTransform(mesh: THREE.Object3D, obj: SceneObject): void {
-  const t = obj.transform;
-  mesh.position.set(t.position.x, t.position.y, t.position.z);
-  mesh.rotation.set(
-    THREE.MathUtils.degToRad(t.rotation.x),
-    THREE.MathUtils.degToRad(t.rotation.y),
-    THREE.MathUtils.degToRad(t.rotation.z),
-  );
-  mesh.scale.set(t.scale.x, t.scale.y, t.scale.z);
 }
 
 function disposeGridHelper(grid: THREE.GridHelper): void {
@@ -196,6 +58,11 @@ export function ThreeViewport() {
 
   // ── Ruler state ──────────────────────────────────────────────────────────
   const [rulerActive, setRulerActive] = useState(false);
+  const rulerActiveRef = useRef(false);
+  const pointerDraggedRef = useRef(false);
+  const pointerDownRef = useRef({ x: 0, y: 0 });
+  const ghostRef = useRef<THREE.Mesh | null>(null);
+  const [dropPreview, setDropPreview] = useState<string | null>(null);
   const [rulerA, setRulerA] = useState<RulerPoint | null>(null);
   const [rulerB, setRulerB] = useState<RulerPoint | null>(null);
 
@@ -249,7 +116,6 @@ export function ThreeViewport() {
       depthWrite: false,
     });
     const workplane = new THREE.Mesh(wpGeo, wpMat);
-    workplane.rotation.x = Math.PI / 2; // XY plane (Z-up)
     scene.add(workplane);
 
     scene.add(new THREE.AxesHelper(20));
@@ -285,15 +151,25 @@ export function ThreeViewport() {
     ro.observe(container);
 
     // ── Click-to-deselect ────────────────────────────────────────────────────
-    let pointerDownPos = { x: 0, y: 0 };
 
     function onPointerDown(e: PointerEvent) {
-      pointerDownPos = { x: e.clientX, y: e.clientY };
+      pointerDownRef.current = { x: e.clientX, y: e.clientY };
+      pointerDraggedRef.current = false;
+    }
+
+    function onPointerMove(e: PointerEvent) {
+      if (
+        e.buttons &&
+        Math.hypot(e.clientX - pointerDownRef.current.x, e.clientY - pointerDownRef.current.y) > 5
+      ) {
+        pointerDraggedRef.current = true;
+      }
     }
 
     function onClick(e: MouseEvent) {
-      const dx = e.clientX - pointerDownPos.x;
-      const dy = e.clientY - pointerDownPos.y;
+      if (rulerActiveRef.current || pointerDraggedRef.current) return;
+      const dx = e.clientX - pointerDownRef.current.x;
+      const dy = e.clientY - pointerDownRef.current.y;
       if (dx * dx + dy * dy > 25) return;
 
       const currentRefs = refsRef.current;
@@ -334,10 +210,12 @@ export function ThreeViewport() {
     }
 
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('click', onClick);
 
     return () => {
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('click', onClick);
       cancelAnimationFrame(refs.frameId);
       ro.disconnect();
@@ -404,21 +282,14 @@ export function ThreeViewport() {
     function addMesh(
       obj: SceneObject,
       isChild: boolean,
-      parentPos?: { x: number; y: number; z: number },
+      parentMatrix = new THREE.Matrix4(),
       parentColor?: string,
       rootId = obj.id,
     ): void {
       const geo = makeGeometry(obj);
       const isSelected = selectedIds.has(obj.id) && !isChild;
 
-      // Children store positions relative to the parent group; add parent offset.
-      const absPos = parentPos
-        ? {
-            x: obj.transform.position.x + parentPos.x,
-            y: obj.transform.position.y + parentPos.y,
-            z: obj.transform.position.z + parentPos.z,
-          }
-        : obj.transform.position;
+      const worldMatrix = parentMatrix.clone().multiply(objectMatrix(obj));
 
       // Inherit parent color when child has the default (unset) color.
       const effectiveColor =
@@ -429,13 +300,11 @@ export function ThreeViewport() {
         side: THREE.DoubleSide,
       });
 
-      const effectiveObj: SceneObject = {
-        ...obj,
-        transform: { ...obj.transform, position: absPos },
-      };
-
       const m = new THREE.Mesh(geo, material);
-      applyTransform(m, effectiveObj);
+      // Nested non-uniform scales can introduce shear. Keep the exact matrix
+      // rather than decomposing it back into position/rotation/scale.
+      m.matrixAutoUpdate = false;
+      m.matrix.copy(worldMatrix);
       // Boolean operands select their editable top-level group.
       m.userData['sceneId'] = rootId;
       safeRefs.scene.add(m);
@@ -445,14 +314,15 @@ export function ThreeViewport() {
       if (isSelected) {
         const wireMat = new THREE.MeshBasicMaterial({ color: 0x44aaff, wireframe: true });
         const wire = new THREE.Mesh(geo.clone(), wireMat);
-        applyTransform(wire, effectiveObj);
+        wire.matrixAutoUpdate = false;
+        wire.matrix.copy(worldMatrix);
         wire.userData['sceneId'] = obj.id;
         safeRefs.scene.add(wire);
         safeRefs.sceneMeshes.set(`${obj.id}_wire`, wire);
       }
 
       for (const child of obj.children) {
-        addMesh(child, true, absPos, effectiveColor, rootId);
+        addMesh(child, true, worldMatrix, effectiveColor, rootId);
       }
     }
 
@@ -515,73 +385,185 @@ export function ThreeViewport() {
     }
   }, [viewportMode]);
 
-  // ── Drag-and-drop: place primitive at Z=0 workplane ─────────────────────
-  const onDragOver = useCallback((e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes('primitive-type')) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'copy';
-  }, []);
-
-  const onDrop = useCallback((e: React.DragEvent) => {
-    const primitiveType = e.dataTransfer.getData('primitive-type') as PrimitiveType;
-    if (!primitiveType) return;
-    e.preventDefault();
-
+  // Raycast the displayed geometry first, then the ground workplane.
+  const pickSurface = useCallback((clientX: number, clientY: number) => {
     const refs = refsRef.current;
-    if (!refs) return;
-
-    // Raycast against the Z=0 workplane
+    if (!refs) return null;
     const rect = refs.renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
     const ndc = new THREE.Vector2(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      -((e.clientY - rect.top) / rect.height) * 2 + 1,
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
     );
+    refs.camera.updateMatrixWorld();
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(ndc, refs.camera);
-
-    const workplane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0); // Z=0 plane
-    const hit = new THREE.Vector3();
-    const intersects = raycaster.ray.intersectPlane(workplane, hit);
-    if (!intersects) return;
-
-    // Snap to grid
-    const { gridSettings: gs } = useUIStore.getState();
-    const snap = gs.snapIncrement;
-    const x = Math.round(hit.x / snap) * snap;
-    const y = Math.round(hit.y / snap) * snap;
-
-    const obj = makeDefaultObject(primitiveType, { x, y, z: 0 });
-    useHistoryStore.getState().execute(new AddObjectCommand(obj));
-    useSceneStore.getState().setSelected([obj.id]);
+    const surfaces = refs.meshObject?.visible
+      ? [refs.meshObject]
+      : [...refs.sceneMeshes.entries()]
+          .filter(([id, mesh]) => mesh.visible && !id.endsWith('_wire'))
+          .map(([, mesh]) => mesh);
+    surfaces.forEach((surface) => surface.updateMatrixWorld());
+    const hit = raycaster.intersectObjects(surfaces, false)[0];
+    if (hit?.face) {
+      const normal = hit.face.normal
+        .clone()
+        .applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld));
+      return { point: hit.point, normal };
+    }
+    const point = new THREE.Vector3();
+    const normal = new THREE.Vector3(0, 0, 1);
+    return raycaster.ray.intersectPlane(new THREE.Plane(normal, 0), point)
+      ? { point, normal }
+      : null;
   }, []);
 
-  // ── Ruler click handler ──────────────────────────────────────────────────
-  const onRulerClick = useCallback(
-    (e: React.MouseEvent) => {
-      if (!rulerActive) return;
+  const clearGhost = useCallback(() => {
+    const ghost = ghostRef.current;
+    if (ghost) {
+      ghost.removeFromParent();
+      ghost.geometry.dispose();
+      const materials = Array.isArray(ghost.material) ? ghost.material : [ghost.material];
+      materials.forEach((material) => material.dispose());
+      ghostRef.current = null;
+    }
+    setDropPreview(null);
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener('dragend', clearGhost);
+    window.addEventListener('drop', clearGhost);
+    return () => {
+      window.removeEventListener('dragend', clearGhost);
+      window.removeEventListener('drop', clearGhost);
+      clearGhost();
+    };
+  }, [clearGhost]);
+
+  const droppedObject = useCallback(
+    (e: React.DragEvent) => {
+      const type = draggedPrimitive(e.dataTransfer.types, e.dataTransfer.getData('primitive-type'));
+      if (!type || useUIStore.getState().activeMode !== 'visual') return null;
+      const surface = pickSurface(e.clientX, e.clientY);
+      if (!surface) return null;
+      const obj = makeDefaultObject(type);
+      const position = placementPosition(
+        surface.point,
+        surface.normal,
+        objectBounds(obj),
+        useUIStore.getState().gridSettings,
+        e.shiftKey,
+      );
+      obj.transform.position = { x: position.x, y: position.y, z: position.z };
+      return obj;
+    },
+    [pickSurface],
+  );
+
+  const onDragOver = useCallback(
+    (e: React.DragEvent) => {
+      const obj = droppedObject(e);
+      if (!obj) {
+        clearGhost();
+        return;
+      }
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
       const refs = refsRef.current;
       if (!refs) return;
+      if (ghostRef.current?.userData['primitiveType'] !== obj.type) {
+        clearGhost();
+        const ghost = new THREE.Mesh(
+          makeGeometry(obj),
+          new THREE.MeshBasicMaterial({
+            color: 0x66ccff,
+            transparent: true,
+            opacity: 0.4,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          }),
+        );
+        ghost.userData['primitiveType'] = obj.type;
+        refs.scene.add(ghost);
+        ghostRef.current = ghost;
+      }
+      if (ghostRef.current) applyTransform(ghostRef.current, obj);
+      const { x, y, z } = obj.transform.position;
+      setDropPreview(`Place ${obj.type}: ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)}`);
+    },
+    [clearGhost, droppedObject],
+  );
 
-      const rect = refs.renderer.domElement.getBoundingClientRect();
-      const ndc = new THREE.Vector2(
-        ((e.clientX - rect.left) / rect.width) * 2 - 1,
-        -((e.clientY - rect.top) / rect.height) * 2 + 1,
-      );
-      const raycaster = new THREE.Raycaster();
-      raycaster.setFromCamera(ndc, refs.camera);
-      const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-      const hit = new THREE.Vector3();
-      if (!raycaster.ray.intersectPlane(plane, hit)) return;
-      const pt = { x: hit.x, y: hit.y, z: hit.z };
+  const onDrop = useCallback(
+    (e: React.DragEvent) => {
+      const obj = droppedObject(e);
+      clearGhost();
+      if (!obj) return;
+      e.preventDefault();
+      useHistoryStore.getState().execute(new AddObjectCommand(obj));
+      useSceneStore.getState().setSelected([obj.id]);
+    },
+    [clearGhost, droppedObject],
+  );
 
-      if (!rulerA) {
+  useEffect(() => {
+    rulerActiveRef.current = rulerActive;
+  }, [rulerActive]);
+
+  // Mark both endpoints and their connecting segment in world coordinates.
+  useEffect(() => {
+    const refs = refsRef.current;
+    if (!refs || !rulerActive || !rulerA) return;
+    const points = [rulerA, ...(rulerB ? [rulerB] : [])].map(
+      (p) => new THREE.Vector3(p.x, p.y, p.z),
+    );
+    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    const markers = new THREE.Points(
+      geometry,
+      new THREE.PointsMaterial({
+        color: 0xffdd44,
+        size: 9,
+        sizeAttenuation: false,
+        depthTest: false,
+      }),
+    );
+    const line = new THREE.Line(
+      geometry,
+      new THREE.LineBasicMaterial({ color: 0xffdd44, depthTest: false }),
+    );
+    markers.renderOrder = line.renderOrder = 10;
+    refs.scene.add(markers, line);
+    return () => {
+      refs.scene.remove(markers, line);
+      geometry.dispose();
+      markers.material.dispose();
+      line.material.dispose();
+    };
+  }, [rulerActive, rulerA, rulerB]);
+
+  const onRulerClick = useCallback(
+    (e: React.MouseEvent) => {
+      const refs = refsRef.current;
+      if (
+        !rulerActive ||
+        !refs ||
+        pointerDraggedRef.current ||
+        e.target !== refs.renderer.domElement
+      )
+        return;
+      if (
+        Math.hypot(e.clientX - pointerDownRef.current.x, e.clientY - pointerDownRef.current.y) > 5
+      )
+        return;
+      const hit = pickSurface(e.clientX, e.clientY);
+      if (!hit) return;
+      const pt = { x: hit.point.x, y: hit.point.y, z: hit.point.z };
+      if (!rulerA || rulerB) {
         setRulerA(pt);
         setRulerB(null);
-      } else {
-        setRulerB(pt);
-      }
+      } else setRulerB(pt);
     },
-    [rulerActive, rulerA],
+    [rulerActive, rulerA, rulerB, pickSurface],
   );
 
   function rulerDist(): number | null {
@@ -604,12 +586,17 @@ export function ThreeViewport() {
       className={`relative h-full w-full${rulerActive ? ' cursor-crosshair' : ''}`}
       onDragOver={onDragOver}
       onDrop={onDrop}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) clearGhost();
+      }}
       onClick={rulerActive ? onRulerClick : undefined}
     >
       {/* Three.js renderer appends its canvas as a child of this div */}
 
       {/* TransformGizmo — null-rendering, manages Three.js TransformControls */}
-      <TransformGizmo sceneRefs={refsRef as React.RefObject<GizmoSceneRefs | null>} />
+      {!rulerActive && (
+        <TransformGizmo sceneRefs={refsRef as React.RefObject<GizmoSceneRefs | null>} />
+      )}
 
       {/* Orientation cube + zoom/home/fit buttons */}
       <ViewportControls sceneRefs={refsRef} sceneMeshes={sceneMeshesRef} />
@@ -635,14 +622,39 @@ export function ThreeViewport() {
         </div>
       )}
 
+      {dropPreview && (
+        <div
+          data-testid="drop-preview"
+          className="pointer-events-none absolute bottom-12 left-2 rounded bg-gray-900/80 px-2 py-1 text-xs text-blue-200"
+        >
+          {dropPreview}
+        </div>
+      )}
+
       {/* Ruler overlay */}
       {rulerActive && (
-        <div className="pointer-events-none absolute left-0 right-0 top-0 flex items-center justify-center gap-2 bg-yellow-900/70 px-3 py-1 text-xs text-yellow-200">
+        <div
+          role="status"
+          data-testid="ruler-status"
+          className="pointer-events-none absolute left-0 right-0 top-0 flex items-center justify-center gap-2 bg-yellow-900/70 px-3 py-1 text-xs text-yellow-200"
+        >
           {!rulerA
             ? 'Click point A'
             : !rulerB
               ? `A set — click point B`
               : `Distance: ${dist?.toFixed(2)} units`}
+          {rulerA && (
+            <span>
+              {' '}
+              A ({rulerA.x.toFixed(2)}, {rulerA.y.toFixed(2)}, {rulerA.z.toFixed(2)})
+            </span>
+          )}
+          {rulerB && (
+            <span>
+              {' '}
+              B ({rulerB.x.toFixed(2)}, {rulerB.y.toFixed(2)}, {rulerB.z.toFixed(2)})
+            </span>
+          )}
           {rulerB && (
             <button
               className="pointer-events-auto ml-2 rounded bg-yellow-700/60 px-1.5 py-0.5 hover:bg-yellow-600/80"
@@ -660,14 +672,17 @@ export function ThreeViewport() {
 
       <div className="absolute bottom-2 right-2 flex gap-1">
         <button
-          onClick={() => {
+          aria-label="Ruler"
+          aria-pressed={rulerActive}
+          onClick={(e) => {
+            e.stopPropagation();
             setRulerActive((v) => !v);
             setRulerA(null);
             setRulerB(null);
           }}
           className={`rounded px-2 py-1 text-xs ${rulerActive ? 'bg-yellow-600/90 text-white' : 'bg-gray-800/80 text-gray-300 hover:bg-gray-700'}`}
         >
-          📏 Ruler
+          Ruler
         </button>
         <button
           onClick={() => setViewportMode(viewportMode === 'wireframe' ? 'solid' : 'wireframe')}

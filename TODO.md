@@ -1,7 +1,7 @@
 # TODO
 
 Follow-up work and completed checkpoints based on the checked-in implementation.
-The full local gate passed on 2026-12-09: 233 unit/component tests, 22 browser
+The full local gate passed on 2026-12-09: 260 unit/component tests, 30 browser
 tests across Chromium and Firefox, type checking, lint, and the production build.
 See [ARCHITECTURE.md](ARCHITECTURE.md) for current behavior,
 [ROADMAP.md](ROADMAP.md) for product direction, and [TASKS.md](TASKS.md) for the
@@ -63,9 +63,20 @@ several visual tools and AI components already exist.
 
 ## Planned product work
 
-- [ ] Complete the drag/drop improvements described in ROADMAP: ghost preview
-      and snapping to existing object faces. Verify existing workplane drop behavior
-      before extending it.
+- [x] Complete drag/drop ghost previews and placement on workplanes/object faces,
+      honoring grid snapping and Shift bypass. Verify color isolation, stable copy
+      IDs through redo, world-axis mirror copies, bounding-box alignment, and ruler
+      interactions in unit tests and Chromium/Firefox.
+- [ ] Add even-spacing distribution; alignment currently covers X/Y/Z edges and
+      centers only.
+- [ ] Use evaluated per-object bounds for precision alignment and face placement.
+      Current tools use transformed preview geometry; curved approximations and
+      boolean operand bounds can overestimate the evaluated solid. Text and
+      unsupported code do not have reliable bounds and cannot be aligned.
+- [ ] Resolve the legacy half-sphere naming/source mismatch. Its serializer clips
+      a sphere to the centered band -radius/2..radius/2, and the preview now matches
+      that source. A true hemisphere needs an explicit compatibility decision and
+      visual/graph serialization round-trip coverage.
 - [ ] Add PWA manifest, service-worker caching, installation flow, and offline
       verification for the app shell and bundled renderer. AI features require a
       network connection.

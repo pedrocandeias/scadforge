@@ -9,14 +9,17 @@ integrated editing modes** and an **AI assistant** that always stay in sync.
 
 ## Three Ways to Build
 
-### 🧱 Visual Editor (TinkerCAD-style)
+### Visual Editor (TinkerCAD-style)
 
 Drag and drop primitives onto the workplane, position them with transform
 gizmos, snap to grid, and apply boolean operations — union, subtract, intersect.
 Supports 15+ primitive types including box, sphere, cylinder, cone, torus,
 pyramid, wedge, tube, rounded box, polygon, icosahedron, and more.
 
-### 🔗 Node Graph Editor (Procedural)
+Set per-object colors, duplicate or mirror shapes, align their bounds, and measure
+distances with the ruler.
+
+### Node Graph Editor (Procedural)
 
 Connect nodes to wire together OpenSCAD operations visually — inspired by
 [OpenSCAD Graph Editor](https://github.com/derkork/openscad-graph-editor),
@@ -24,13 +27,13 @@ Blender's Geometry Nodes, and Grasshopper. Build parametric models without
 writing code: expose values as parameters by connecting number nodes to inputs.
 Supports all OpenSCAD built-ins, math nodes, and more.
 
-### 📝 Code Editor (Full OpenSCAD)
+### Code Editor (Full OpenSCAD)
 
 A Monaco-powered code editor with OpenSCAD syntax highlighting, inline
 diagnostics, autocomplete with snippet insertion, and hover documentation for
 all built-in functions.
 
-### ✦ AI Assistant
+### AI Assistant
 
 A toggleable side panel powered by your own Claude or OpenAI API key:
 
@@ -62,63 +65,70 @@ No install. No account. No backend. Runs entirely in your browser.
 
 ### Visual Editor
 
-| Feature                                           | Status         |
-| ------------------------------------------------- | -------------- |
-| 15+ primitive types                               | ✅ Done        |
-| Boolean ops (union / subtract / intersect / hole) | ✅ Done        |
-| Snap-to-grid workplane                            | ✅ Done        |
-| Transform gizmo (move / rotate / scale)           | ✅ Done        |
-| Properties panel                                  | ✅ Done        |
-| Object rename, delete                             | ✅ Done        |
-| Color picker per object                           | 🔄 In progress |
-| Drag & drop from sidebar                          | 🔄 In progress |
-| Mirror, align, duplicate tools                    | 🔄 In progress |
-| Ruler / measurement tool                          | 🔄 In progress |
+| Feature                                           | Status |
+| ------------------------------------------------- | ------ |
+| 15+ primitive types                               | Done   |
+| Boolean ops (union / subtract / intersect / hole) | Done   |
+| Snap-to-grid workplane                            | Done   |
+| Transform gizmo (move / rotate / scale)           | Done   |
+| Properties panel                                  | Done   |
+| Object rename, delete                             | Done   |
+| Color picker per object                           | Done   |
+| Drag & drop from sidebar                          | Done   |
+| Mirror, align, duplicate tools                    | Done   |
+| Ruler / measurement tool                          | Done   |
+
+Drag shapes onto the workplane or an object face; a ghost preview shows placement.
+Grid snapping follows the toolbar settings, and holding Shift bypasses it. Mirror
+creates a copy across the chosen world axis. Alignment uses transformed preview
+bounds (conservative for curved shapes and boolean groups); text and unsupported
+code cannot be aligned. The ruler measures displayed surfaces or the workplane in
+model units. Even-spacing distribution remains planned.
 
 ### Node Graph Editor
 
-| Feature                                      | Status  |
-| -------------------------------------------- | ------- |
-| React Flow canvas with typed ports           | ✅ Done |
-| All primitive/boolean/transform nodes        | ✅ Done |
-| Math / value / utility nodes                 | ✅ Done |
-| Node search palette (Spacebar / right-click) | ✅ Done |
-| Auto-layout (dagre.js, undoable)             | ✅ Done |
-| Node deletion (keyboard + context menu)      | ✅ Done |
-| Code Block node (for unsupported constructs) | ✅ Done |
+| Feature                                      | Status |
+| -------------------------------------------- | ------ |
+| React Flow canvas with typed ports           | Done   |
+| All primitive/boolean/transform nodes        | Done   |
+| Math / value / utility nodes                 | Done   |
+| Node search palette (Spacebar / right-click) | Done   |
+| Auto-layout (dagre.js, undoable)             | Done   |
+| Node deletion (keyboard + context menu)      | Done   |
+| Code Block node (for unsupported constructs) | Done   |
 
 ### Code Editor
 
-| Feature                                  | Status  |
-| ---------------------------------------- | ------- |
-| Monaco with OpenSCAD syntax highlighting | ✅ Done |
-| WASM render on keystroke (debounced)     | ✅ Done |
-| Completions with snippet insertion       | ✅ Done |
-| Hover documentation                      | ✅ Done |
-| Inline error markers                     | ✅ Done |
+| Feature                                  | Status |
+| ---------------------------------------- | ------ |
+| Monaco with OpenSCAD syntax highlighting | Done   |
+| WASM render on keystroke (debounced)     | Done   |
+| Completions with snippet insertion       | Done   |
+| Hover documentation                      | Done   |
+| Inline error markers                     | Done   |
 
 ### AI Assistant
 
-| Feature                              | Status         |
-| ------------------------------------ | -------------- |
-| API key management (Claude + OpenAI) | 🔄 In progress |
-| Chat tab with source context         | 🔄 In progress |
-| Text-to-3D generation                | 🔄 In progress |
-| Node graph builder                   | 🔄 In progress |
-| Error explainer                      | 🔄 In progress |
+| Feature                              | Status      |
+| ------------------------------------ | ----------- |
+| API key management (Claude + OpenAI) | In progress |
+| Chat tab with source context         | In progress |
+| Text-to-3D generation                | In progress |
+| Node graph builder                   | In progress |
+| Error explainer                      | In progress |
 
 ### General
 
-| Feature                                | Status     |
-| -------------------------------------- | ---------- |
-| Real WASM OpenSCAD renderer (CGAL)     | ✅ Done    |
-| Shared 3D viewport (Three.js)          | ✅ Done    |
-| Three-way sync (visual ↔ graph ↔ code) | ✅ Done    |
-| Undo / redo across all modes           | ✅ Done    |
-| Export STL / OBJ / .scad               | ✅ Done    |
-| Open / save project folders            | ✅ Done    |
-| Dark / light theme                     | ✅ Done    |
-| PWA / offline support                  | 📋 Planned |
+| Feature                                | Status  |
+| -------------------------------------- | ------- |
+| Real WASM OpenSCAD renderer (CGAL)     | Done    |
+| Shared 3D viewport (Three.js)          | Done    |
+| Three-way sync (visual ↔ graph ↔ code) | Done    |
+| Undo / redo across all modes           | Done    |
+| Export STL / OBJ / .scad               | Done    |
+| Open / save project folders            | Done    |
+| Dark / light theme                     | Done    |
+| PWA / offline support                  | Planned |
 
 ---
 
@@ -143,7 +153,7 @@ one-time browser setup. The same gate runs in CI on every push and pull request.
 
 ### Using the AI Assistant
 
-1. Click the **✦** button in the toolbar to open the AI panel
+1. Click the **AI** button in the toolbar to open the AI panel
 2. Click the settings icon and enter your API key:
    - [Get a Claude API key](https://console.anthropic.com/)
    - [Get an OpenAI API key](https://platform.openai.com/api-keys)

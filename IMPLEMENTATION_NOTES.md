@@ -1,7 +1,7 @@
 # IMPLEMENTATION_NOTES.md — Tricky Parts & Gotchas
 
 This file documents known hard problems, recommended approaches, and pitfalls
-to avoid. Read the relevant section before starting each task. Updated for 0.2.3
+to avoid. Read the relevant section before starting each task. Updated for 0.3.0
 (2026-12-09); see [ARCHITECTURE.md](ARCHITECTURE.md) for the current system and
 [TESTING.md](TESTING.md) for required checks. Examples below are focused sketches,
 not replacements for the referenced implementation.
@@ -509,3 +509,30 @@ Environment files, tool logs, TypeScript build metadata and a local pnpm store a
 ignored. `.env.example` is explicitly allowed, and `pnpm-lock.yaml` stays tracked
 for reproducible installs. Put placeholder values, not real credentials, in any
 committed environment example.
+
+## 20. Visual Tool Geometry and History
+
+The visual tools share preview geometry and OpenSCAD's X-then-Y-then-Z
+rotation order in `visual-editor/object-geometry.ts`. Alignment uses transformed
+geometry bounds, including union children, rather than object origins. Preview
+bounds remain conservative for curved boolean results; text and code-block objects
+disable alignment because their bounds are unknown. This is not exact CGAL surface
+alignment. The existing half-sphere serializer produces a centered spherical band;
+its preview preserves that geometry rather than changing saved models silently.
+
+Sidebar drag types remain readable during protected `dragover` events. A temporary
+mesh previews placement against the visible model or workplane. Placement offsets
+the new object's bounding box against the picked face, honors the snap setting, and
+allows Shift to bypass snapping. Ghost geometry and materials are disposed on drop,
+drag exit, cancellation, and viewport cleanup.
+
+Duplicate and mirror commands retain recursively cloned IDs across redo so later
+commands still target the same copies. Mirror creates a copy reflected across the
+world-origin X, Y, or Z plane and preserves the original. Model edits continue through
+history commands and the central visual serializer.
+
+The ruler raycasts displayed surfaces before falling back to the workplane. Its
+endpoints, connecting line, coordinates and distance are transient UI state. Camera
+drags and control clicks do not set endpoints, selection remains unchanged, and the
+transform gizmo is disabled during measurement. Exit or reset clears the measurement;
+the ruler does not add model history entries.

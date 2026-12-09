@@ -184,3 +184,21 @@ it('updates wireframe on newly arrived worker geometry', async () => {
   await act(async () => useRenderStore.getState().setRenderResult(resultMesh(), '', 0.1));
   expect((evaluatedMesh().material as THREE.MeshPhongMaterial).wireframe).toBe(true);
 });
+
+it('keeps exact nested transforms for selection proxies with rotated, non-uniform scale', () => {
+  const child = makeBox();
+  child.transform.position = { x: 3, y: 4, z: 0 };
+  child.transform.rotation.z = 45;
+  const group = makeUnion('union', makeBox(), child);
+  group.transform.position = { x: 10, y: 20, z: 5 };
+  group.transform.rotation.z = 90;
+  group.transform.scale = { x: 2, y: 1, z: 1 };
+  useSceneStore.getState().setObjects([group]);
+  render(<ThreeViewport />);
+  const childProxy = proxies()[1]!;
+  childProxy.updateMatrixWorld(true);
+  const point = new THREE.Vector3(1, 0, 0).applyMatrix4(childProxy.matrixWorld);
+  expect(point.x).toBeCloseTo(6 - Math.SQRT1_2);
+  expect(point.y).toBeCloseTo(26 + Math.SQRT2);
+  expect(point.z).toBeCloseTo(5);
+});

@@ -15,7 +15,7 @@ export function VisualEditor() {
   const { scene } = useSceneStore();
 
   // Inline rename state
-  const [editingId,    setEditingId]    = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState('');
   const renameInputRef = useRef<HTMLInputElement>(null);
 
@@ -36,7 +36,7 @@ export function VisualEditor() {
           if (obj) useHistoryStore.getState().execute(new DeleteObjectCommand(obj));
         }
         useSceneStore.getState().setSelected([]);
-      } else if (e.key === 'd' && !e.ctrlKey && !e.metaKey) {
+      } else if (e.key.toLowerCase() === 'd' && !e.altKey) {
         if (s.selected.length === 0) return;
         e.preventDefault();
         useHistoryStore.getState().execute(new DuplicateCommand(s.selected));
@@ -95,9 +95,12 @@ export function VisualEditor() {
   }
 
   return (
-    <div id="visual-editor" data-testid="visual-canvas" className="flex h-full w-full overflow-hidden">
+    <div
+      id="visual-editor"
+      data-testid="visual-canvas"
+      className="flex h-full w-full overflow-hidden"
+    >
       <div className="flex flex-1 flex-col overflow-hidden bg-white dark:bg-gray-900">
-
         {/* Scene object list */}
         <div
           id="scene-list"
@@ -109,10 +112,7 @@ export function VisualEditor() {
               Scene
             </span>
           </div>
-          <div
-            className="flex-1 overflow-y-auto p-2"
-            onClick={handlePaneClick}
-          >
+          <div className="flex-1 overflow-y-auto p-2" onClick={handlePaneClick}>
             {scene.objects.length === 0 ? (
               <p className="mt-4 text-center text-xs text-gray-400 dark:text-gray-600">
                 Click a primitive to add it
@@ -121,7 +121,7 @@ export function VisualEditor() {
               <ul className="space-y-1">
                 {scene.objects.map((obj) => {
                   const isSelected = scene.selected.includes(obj.id);
-                  const isEditing  = editingId === obj.id;
+                  const isEditing = editingId === obj.id;
 
                   return (
                     <li
@@ -131,16 +131,21 @@ export function VisualEditor() {
                       onDoubleClick={() => !isEditing && startRename(obj)}
                       className={`group flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs
                         transition-colors
-                        ${isSelected
-                          ? 'bg-blue-600 text-white'
-                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                        ${
+                          isSelected
+                            ? 'bg-blue-600 text-white'
+                            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                         }`}
                     >
                       {/* Operation badge for boolean groups */}
                       {obj.children.length > 0 && (
-                        <span className={`shrink-0 rounded px-1 font-mono text-[10px] ${
-                          isSelected ? 'bg-blue-500 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
-                        }`}>
+                        <span
+                          className={`shrink-0 rounded px-1 font-mono text-[10px] ${
+                            isSelected
+                              ? 'bg-blue-500 text-white'
+                              : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
+                          }`}
+                        >
                           {obj.operation}()
                         </span>
                       )}
@@ -153,8 +158,14 @@ export function VisualEditor() {
                           onChange={(e) => setEditingLabel(e.target.value)}
                           onBlur={commitRename}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter')  { e.preventDefault(); commitRename(); }
-                            if (e.key === 'Escape') { e.preventDefault(); cancelRename(); }
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              commitRename();
+                            }
+                            if (e.key === 'Escape') {
+                              e.preventDefault();
+                              cancelRename();
+                            }
                           }}
                           onClick={(e) => e.stopPropagation()}
                           className="min-w-0 flex-1 rounded bg-white dark:bg-gray-900 px-1 text-xs text-gray-900 dark:text-white outline outline-1 outline-blue-400"
@@ -167,9 +178,11 @@ export function VisualEditor() {
 
                       {/* Child count badge */}
                       {obj.children.length > 0 && !isEditing && (
-                        <span className={`ml-auto shrink-0 text-[10px] ${
-                          isSelected ? 'text-blue-200' : 'text-gray-400 dark:text-gray-600'
-                        }`}>
+                        <span
+                          className={`ml-auto shrink-0 text-[10px] ${
+                            isSelected ? 'text-blue-200' : 'text-gray-400 dark:text-gray-600'
+                          }`}
+                        >
                           {obj.children.length + 1} obj
                         </span>
                       )}
@@ -181,9 +194,10 @@ export function VisualEditor() {
                           onClick={(e) => handleDelete(obj, e)}
                           title="Delete"
                           className={`ml-auto shrink-0 rounded px-1 text-[11px] opacity-0 transition-opacity group-hover:opacity-100
-                            ${isSelected
-                              ? 'hover:bg-blue-500 hover:text-white text-blue-200'
-                              : 'hover:bg-gray-200 dark:hover:bg-gray-600 hover:text-red-400 text-gray-400 dark:text-gray-500'
+                            ${
+                              isSelected
+                                ? 'hover:bg-blue-500 hover:text-white text-blue-200'
+                                : 'hover:bg-gray-200 dark:hover:bg-gray-600 hover:text-red-400 text-gray-400 dark:text-gray-500'
                             }`}
                         >
                           ×

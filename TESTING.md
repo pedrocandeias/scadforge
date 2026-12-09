@@ -50,6 +50,10 @@ transitions, grouped selection, ungrouping, partial parsing and wireframe update
 This catches drawing operands instead of the worker result; it does not pretend
 to evaluate booleans itself.
 
+`commands/visual-tools.test.ts` covers duplicate/mirror history, bounds-based
+alignment and selected-object colors. `visual-editor/placement.test.ts` covers
+drag payload validation, snapping, surface offsets and asymmetric primitive bounds.
+
 Browser tests live in `apps/web/tests/e2e/` and run in both configured browsers:
 
 - Boolean rendering and STL downloads, with analytical volumes for overlapping
@@ -58,6 +62,8 @@ Browser tests live in `apps/web/tests/e2e/` and run in both configured browsers:
 - Node palette insertion, source generation and rendering.
 - Code rendering, syntax-error reporting and recovery.
 - Color editing, serialized color values and editor switching.
+- Duplicate/color undo and redo, mirrored copies and different-width alignment.
+- Sidebar drag previews and placement, plus ruler control/drag isolation and reset.
 
 Browser tests use the development server started by Playwright at localhost:5173.
 The production build is checked separately; these tests do not currently run

@@ -35,9 +35,12 @@ function NumericField({
 
   return (
     <div className="flex items-center gap-1">
-      <span className="w-5 shrink-0 text-right text-gray-400 dark:text-gray-500 text-xs">{label}</span>
+      <span className="w-5 shrink-0 text-right text-gray-400 dark:text-gray-500 text-xs">
+        {label}
+      </span>
       <input
         type="number"
+        aria-label={label}
         step={step}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -59,12 +62,12 @@ function NumericField({
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mb-3">
+    <section aria-label={title} className="mb-3">
       <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
         {title}
       </div>
       <div className="space-y-1">{children}</div>
-    </div>
+    </section>
   );
 }
 
@@ -160,8 +163,18 @@ function PanelContent({ obj }: Props) {
         const p = obj.params as PrimitiveParams['sphere'];
         return (
           <Section title="Sphere">
-            <NumericField label="r"  value={p.radius} step={0.5} onCommit={(n) => commitSphere('radius', n)} />
-            <NumericField label="$fn" value={p.fn}    step={4}   onCommit={(n) => commitSphere('fn', n)} />
+            <NumericField
+              label="r"
+              value={p.radius}
+              step={0.5}
+              onCommit={(n) => commitSphere('radius', n)}
+            />
+            <NumericField
+              label="$fn"
+              value={p.fn}
+              step={4}
+              onCommit={(n) => commitSphere('fn', n)}
+            />
           </Section>
         );
       }
@@ -169,9 +182,24 @@ function PanelContent({ obj }: Props) {
         const p = obj.params as PrimitiveParams['box'];
         return (
           <Section title="Box">
-            <NumericField label="W" value={p.width}  step={1} onCommit={(n) => commitBox('width', n)} />
-            <NumericField label="H" value={p.height} step={1} onCommit={(n) => commitBox('height', n)} />
-            <NumericField label="D" value={p.depth}  step={1} onCommit={(n) => commitBox('depth', n)} />
+            <NumericField
+              label="W"
+              value={p.width}
+              step={1}
+              onCommit={(n) => commitBox('width', n)}
+            />
+            <NumericField
+              label="H"
+              value={p.height}
+              step={1}
+              onCommit={(n) => commitBox('height', n)}
+            />
+            <NumericField
+              label="D"
+              value={p.depth}
+              step={1}
+              onCommit={(n) => commitBox('depth', n)}
+            />
           </Section>
         );
       }
@@ -179,9 +207,24 @@ function PanelContent({ obj }: Props) {
         const p = obj.params as PrimitiveParams['cylinder'];
         return (
           <Section title="Cylinder">
-            <NumericField label="h"  value={p.height} step={1}   onCommit={(n) => commitCylinder('height', n)} />
-            <NumericField label="r"  value={p.radius} step={0.5} onCommit={(n) => commitCylinder('radius', n)} />
-            <NumericField label="$fn" value={p.fn}    step={4}   onCommit={(n) => commitCylinder('fn', n)} />
+            <NumericField
+              label="h"
+              value={p.height}
+              step={1}
+              onCommit={(n) => commitCylinder('height', n)}
+            />
+            <NumericField
+              label="r"
+              value={p.radius}
+              step={0.5}
+              onCommit={(n) => commitCylinder('radius', n)}
+            />
+            <NumericField
+              label="$fn"
+              value={p.fn}
+              step={4}
+              onCommit={(n) => commitCylinder('fn', n)}
+            />
           </Section>
         );
       }
@@ -189,10 +232,25 @@ function PanelContent({ obj }: Props) {
         const p = obj.params as PrimitiveParams['cone'];
         return (
           <Section title="Cone">
-            <NumericField label="h"  value={p.height}       step={1}   onCommit={(n) => commitCone('height', n)} />
-            <NumericField label="r1" value={p.radiusBottom} step={0.5} onCommit={(n) => commitCone('radiusBottom', n)} />
-            <NumericField label="r2" value={p.radiusTop}    step={0.5} onCommit={(n) => commitCone('radiusTop', n)} />
-            <NumericField label="$fn" value={p.fn}          step={4}   onCommit={(n) => commitCone('fn', n)} />
+            <NumericField
+              label="h"
+              value={p.height}
+              step={1}
+              onCommit={(n) => commitCone('height', n)}
+            />
+            <NumericField
+              label="r1"
+              value={p.radiusBottom}
+              step={0.5}
+              onCommit={(n) => commitCone('radiusBottom', n)}
+            />
+            <NumericField
+              label="r2"
+              value={p.radiusTop}
+              step={0.5}
+              onCommit={(n) => commitCone('radiusTop', n)}
+            />
+            <NumericField label="$fn" value={p.fn} step={4} onCommit={(n) => commitCone('fn', n)} />
           </Section>
         );
       }
@@ -200,9 +258,24 @@ function PanelContent({ obj }: Props) {
         const p = obj.params as PrimitiveParams['torus'];
         return (
           <Section title="Torus">
-            <NumericField label="R"  value={p.outerRadius} step={0.5} onCommit={(n) => commitTorus('outerRadius', n)} />
-            <NumericField label="r"  value={p.tubeRadius}  step={0.5} onCommit={(n) => commitTorus('tubeRadius', n)} />
-            <NumericField label="$fn" value={p.fn}         step={4}   onCommit={(n) => commitTorus('fn', n)} />
+            <NumericField
+              label="R"
+              value={p.outerRadius}
+              step={0.5}
+              onCommit={(n) => commitTorus('outerRadius', n)}
+            />
+            <NumericField
+              label="r"
+              value={p.tubeRadius}
+              step={0.5}
+              onCommit={(n) => commitTorus('tubeRadius', n)}
+            />
+            <NumericField
+              label="$fn"
+              value={p.fn}
+              step={4}
+              onCommit={(n) => commitTorus('fn', n)}
+            />
           </Section>
         );
       }

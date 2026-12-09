@@ -145,6 +145,14 @@ available for visual selection and transforms but are not drawn over the result.
 The STL-based renderer does not preserve per-object colors in evaluated meshes.
 Ungrouped primitive previews remain approximations; they are not export geometry.
 
+`visual-editor/object-geometry.ts` supplies preview geometry, transforms and bounds
+for the viewport, placement and alignment tools. Sidebar drag previews and ruler
+measurements raycast displayed surfaces, with a workplane fallback. Their temporary
+geometry stays outside model history. Drop, color, duplicate, mirror and align
+edits use commands; copy commands preserve IDs across undo/redo. Alignment uses
+preview bounds, which can be conservative for boolean results, and is unavailable
+for text or unsupported code blocks.
+
 The separate `csg-worker.ts` is a placeholder that copies the first input mesh for
 any boolean request. Manifold acceleration is not implemented. Actual OpenSCAD
 boolean evaluation occurs through the OpenSCAD renderer.
