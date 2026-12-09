@@ -1,7 +1,7 @@
 # IMPLEMENTATION_NOTES.md — Tricky Parts & Gotchas
 
 This file documents known hard problems, recommended approaches, and pitfalls
-to avoid. Read the relevant section before starting each task. Updated for 0.3.0
+to avoid. Read the relevant section before starting each task. Updated for 0.3.1
 (2026-12-09); see [ARCHITECTURE.md](ARCHITECTURE.md) for the current system and
 [TESTING.md](TESTING.md) for required checks. Examples below are focused sketches,
 not replacements for the referenced implementation.
@@ -523,7 +523,10 @@ its preview preserves that geometry rather than changing saved models silently.
 Sidebar drag types remain readable during protected `dragover` events. A temporary
 mesh previews placement against the visible model or workplane. Placement offsets
 the new object's bounding box against the picked face, honors the snap setting, and
-allows Shift to bypass snapping. Ghost geometry and materials are disposed on drop,
+allows Shift to bypass snapping. Workplane ray hits explicitly set Z to zero:
+ray/plane arithmetic can leave a tiny residue (for example 7e-15), which otherwise
+appears in position fields and ruler coordinates even after snapping. Object-face
+hits retain their actual heights. Ghost geometry and materials are disposed on drop,
 drag exit, cancellation, and viewport cleanup.
 
 Duplicate and mirror commands retain recursively cloned IDs across redo so later

@@ -1,4 +1,4 @@
-import { Box3, Vector3 } from 'three';
+import { Box3, Plane, Ray, Vector3 } from 'three';
 import type { GridSettings, PrimitiveType } from '@openscad-studio/ui';
 
 const DRAG_PREFIX = 'application/x-openscad-primitive-';
@@ -28,6 +28,15 @@ export function primitiveDragType(type: PrimitiveType): string {
 /** Drag data is protected during dragover, but MIME types remain readable. */
 export function draggedPrimitive(types: readonly string[], value = ''): PrimitiveType | null {
   return TYPES.find((type) => types.includes(primitiveDragType(type)) || type === value) ?? null;
+}
+
+/** Pick the fixed Z=0 workplane for placement and measurements. */
+export function intersectWorkplane(ray: Ray): Vector3 | null {
+  const point = ray.intersectPlane(new Plane(new Vector3(0, 0, 1), 0), new Vector3());
+  // Ray arithmetic can leave a tiny Z residue. The workplane height is exact;
+  // keep it exact before surface placement or ruler coordinates consume it.
+  if (point) point.z = 0;
+  return point;
 }
 
 /** Place the object's bounding box against the picked face without sinking it. */

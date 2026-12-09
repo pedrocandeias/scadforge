@@ -1,3 +1,7 @@
+## [0.3.1] - 2026-12-09
+
+- fix: remove floating-point height residue from workplane ray hits before object placement and ruler measurements; cover oblique and missing intersections (apps/web/src/visual-editor/placement.ts, apps/web/src/visual-editor/placement.test.ts, apps/web/src/viewport/ThreeViewport.tsx)
+
 ## [0.3.0] - 2026-12-09
 
 - feat: add sidebar drag previews and surface placement with grid snapping and Shift bypass (apps/web/src/viewport/ThreeViewport.tsx, apps/web/src/visual-editor/placement.ts)

@@ -1,13 +1,33 @@
 import type { GridSettings } from '@openscad-studio/ui';
 import { describe, expect, it } from 'vitest';
-import { Box3, Vector3 } from 'three';
-import { draggedPrimitive, placementPosition, primitiveDragType } from './placement';
+import { Box3, Ray, Vector3 } from 'three';
+import {
+  draggedPrimitive,
+  intersectWorkplane,
+  placementPosition,
+  primitiveDragType,
+} from './placement';
 import { objectBounds } from './object-geometry';
 import { makeDefaultObject } from './makeDefaultObject';
 
 const grid: GridSettings = { enabled: true, snapIncrement: 5, visible: true };
 const up = new Vector3(0, 0, 1);
 const box = new Box3(new Vector3(-10, -10, -10), new Vector3(10, 10, 10));
+
+it('keeps workplane height exact after an oblique ray intersection', () => {
+  const ray = new Ray(new Vector3(80, 80, 60), new Vector3(-0.2, -0.3, -0.02).normalize());
+  const point = intersectWorkplane(ray)!;
+  expect(point.x).toBeCloseTo(-520);
+  expect(point.y).toBeCloseTo(-820);
+  expect(point.z).toBe(0);
+  expect(placementPosition(point, up, box, grid).z).toBe(10);
+  expect(placementPosition(point, up, box, { ...grid, enabled: false }).z).toBe(10);
+});
+
+it('does not place objects when the ray misses the workplane', () => {
+  expect(intersectWorkplane(new Ray(new Vector3(0, 0, 60), new Vector3(1, 0, 0)))).toBeNull();
+  expect(intersectWorkplane(new Ray(new Vector3(0, 0, 60), new Vector3(0, 0, 1)))).toBeNull();
+});
 
 it('recognizes sidebar drags while data is protected and rejects arbitrary payloads', () => {
   expect(draggedPrimitive([primitiveDragType('box')])).toBe('box');

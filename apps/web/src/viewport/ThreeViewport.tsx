@@ -15,7 +15,11 @@ import {
   objectBounds,
   objectMatrix,
 } from '../visual-editor/object-geometry';
-import { draggedPrimitive, placementPosition } from '../visual-editor/placement';
+import {
+  draggedPrimitive,
+  intersectWorkplane,
+  placementPosition,
+} from '../visual-editor/placement';
 import { AddObjectCommand } from '../commands/AddObjectCommand';
 
 const GRID_SIZE = 200;
@@ -411,11 +415,9 @@ export function ThreeViewport() {
         .applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld));
       return { point: hit.point, normal };
     }
-    const point = new THREE.Vector3();
+    const point = intersectWorkplane(raycaster.ray);
     const normal = new THREE.Vector3(0, 0, 1);
-    return raycaster.ray.intersectPlane(new THREE.Plane(normal, 0), point)
-      ? { point, normal }
-      : null;
+    return point ? { point, normal } : null;
   }, []);
 
   const clearGhost = useCallback(() => {
