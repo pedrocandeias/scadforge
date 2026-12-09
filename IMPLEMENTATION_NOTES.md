@@ -1,7 +1,7 @@
 # IMPLEMENTATION_NOTES.md — Tricky Parts & Gotchas
 
 This file documents known hard problems, recommended approaches, and pitfalls
-to avoid. Read the relevant section before starting each task. Updated for 0.2.1
+to avoid. Read the relevant section before starting each task. Updated for 0.2.2
 (2026-12-09); see [ARCHITECTURE.md](ARCHITECTURE.md) for the current system and
 [TESTING.md](TESTING.md) for required checks. Examples below are focused sketches,
 not replacements for the referenced implementation.
@@ -472,6 +472,12 @@ that the viewport has no error alert; avoid fixed rendering delays.
 Use Node.js 24 from `.nvmrc` and pnpm 9.15.9 from `packageManager`. The initial
 Node.js 25 run exposed incompatible localStorage behavior in project tests;
 keep local runs aligned with the CI runtime.
+
+CI pins `ubuntu-24.04`. The first workflow used `ubuntu-latest`, which selected
+Ubuntu 26.04 and failed during browser installation: the locked Playwright 1.58.2
+does not support that OS. Keep the runner image compatible with the locked
+browser tooling; validate OS changes explicitly rather than relying on a moving
+runner label. This failure occurred before `pnpm check` started.
 
 Run `pnpm check` after implementation changes. It runs type checking (including
 browser tests), lint, unit/component tests, the production build and both

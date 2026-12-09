@@ -1,3 +1,7 @@
+## [0.2.2] - 2026-12-09
+
+- fix: pin CI to Ubuntu 24.04 because the locked Playwright version cannot install browsers on the Ubuntu 26.04 runner selected by ubuntu-latest (.github/workflows/check.yml)
+
 ## [0.2.1] - 2026-12-09
 
 - fix: prevent out-of-range OpenSCAD diagnostic lines from crashing the code editor (apps/web/src/code-editor/CodeEditor.tsx)

@@ -1,6 +1,6 @@
 {
   "name": "openscad-studio",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "packageManager": "pnpm@9.15.9",
   "description": "Browser-based 3D modelling tool for OpenSCAD — visual, node graph, and code editors in sync",
