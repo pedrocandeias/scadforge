@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectRendered } from './helpers';
 
 /** Trigger a React-controlled color input change. */
 async function setColor(page: import('@playwright/test').Page, testId: string, hex: string) {
@@ -45,33 +46,38 @@ test.describe('Visual editor color', () => {
     await setColor(page, 'color-picker', '#ff0000');
 
     // The color swatch in the toolbar should update immediately.
-    const swatch = page.locator('[data-testid="color-picker"] + span, label:has([data-testid="color-picker"]) span');
+    const swatch = page.locator(
+      '[data-testid="color-picker"] + span, label:has([data-testid="color-picker"]) span',
+    );
     const bg = await swatch.evaluate((el: HTMLElement) => el.style.background);
     // RGB form: "rgb(255, 0, 0)" or hex "#ff0000"
     expect(bg.toLowerCase()).toMatch(/rgb\(255,\s*0,\s*0\)|#ff0000/);
 
     // Switch to code, verify color() emitted, then back to visual.
     await page.click('[data-testid="mode-code"]');
-    await expect(page.locator('[data-testid="code-editor"]')).toContainText('color(', { timeout: 5000 });
+    await expect(page.locator('[data-testid="code-editor"]')).toContainText('color(', {
+      timeout: 5000,
+    });
 
     await page.click('[data-testid="mode-visual"]');
-    await page.waitForTimeout(300);
+    await expectRendered(page);
 
     // After round-trip the scene should still show a box, NOT a code-block.
     // If code-to-visual failed to parse color(), it would fall back to a code-block.
-    await expect(page.locator('[data-testid^="scene-item-"]').first()).not.toContainText('code-block');
+    await expect(page.locator('[data-testid^="scene-item-"]').first()).not.toContainText(
+      'code-block',
+    );
   });
 
   test('changing color shows no error bar', async ({ page }) => {
     // Capture console messages for diagnosis
     const logs: string[] = [];
-    page.on('console', msg => logs.push(`[${msg.type()}] ${msg.text()}`));
+    page.on('console', (msg) => logs.push(`[${msg.type()}] ${msg.text()}`));
 
     // Capture any error bar text for diagnosis
     await setColor(page, 'color-picker', '#00ff00');
 
-    // Wait long enough for the render pipeline to settle (WASM can be slow)
-    await page.waitForTimeout(4000);
+    await expectRendered(page);
 
     const errorBar = page.locator('.bg-red-900\\/80');
     const isVisible = await errorBar.isVisible();

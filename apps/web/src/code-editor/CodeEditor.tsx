@@ -29,11 +29,11 @@ loader.config({ monaco: monacoEditor });
 
 export function CodeEditor() {
   const { source, setSource } = useSourceStore();
-  const { error }             = useRenderStore();
-  const { theme }             = useUIStore();
+  const { error } = useRenderStore();
+  const { theme } = useUIStore();
 
-  const editorRef   = useRef<editor.IStandaloneCodeEditor | null>(null);
-  const monacoRef   = useRef<Monaco | null>(null);
+  const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const monacoRef = useRef<Monaco | null>(null);
   /**
    * Set to true while we programmatically call model.setValue() so that
    * the onChange handler knows to ignore the resulting content-change event.
@@ -47,13 +47,10 @@ export function CodeEditor() {
   }, []);
 
   // ── Editor mount ─────────────────────────────────────────────────────────
-  const onMount = useCallback(
-    (ed: editor.IStandaloneCodeEditor, monacoInstance: Monaco) => {
-      editorRef.current  = ed;
-      monacoRef.current  = monacoInstance;
-    },
-    [],
-  );
+  const onMount = useCallback((ed: editor.IStandaloneCodeEditor, monacoInstance: Monaco) => {
+    editorRef.current = ed;
+    monacoRef.current = monacoInstance;
+  }, []);
 
   // ── onChange: setSource immediately (render pipeline debounces) ───────────
   const onChange = useCallback(
@@ -92,7 +89,7 @@ export function CodeEditor() {
   // ── Render errors → Monaco markers ────────────────────────────────────────
   useEffect(() => {
     const monaco = monacoRef.current;
-    const ed     = editorRef.current;
+    const ed = editorRef.current;
     if (!monaco || !ed) return;
 
     const model = ed.getModel();
@@ -105,16 +102,19 @@ export function CodeEditor() {
 
     // Parse a line number hint from the error string if available (e.g. "line 3:")
     const lineMatch = /line[: ]+(\d+)/i.exec(error);
-    const line = lineMatch ? parseInt(lineMatch[1]!, 10) : 1;
+    const reportedLine = lineMatch ? parseInt(lineMatch[1]!, 10) : 1;
+    // OpenSCAD can report EOF on the next line, or a stale render can refer to
+    // source that was longer. Monaco rejects out-of-range line numbers.
+    const line = Math.max(1, Math.min(reportedLine, model.getLineCount()));
 
     monaco.editor.setModelMarkers(model, 'openscad', [
       {
-        severity:        monaco.MarkerSeverity.Error,
+        severity: monaco.MarkerSeverity.Error,
         startLineNumber: line,
-        startColumn:     1,
-        endLineNumber:   line,
-        endColumn:       model.getLineMaxColumn(line) || 80,
-        message:         error,
+        startColumn: 1,
+        endLineNumber: line,
+        endColumn: model.getLineMaxColumn(line) || 80,
+        message: error,
       },
     ]);
   }, [error]);
@@ -129,22 +129,23 @@ export function CodeEditor() {
         onMount={onMount}
         onChange={onChange}
         options={{
-          fontSize:           13,
-          fontFamily:         '"Cascadia Code", "Fira Code", "JetBrains Mono", Consolas, monospace',
-          fontLigatures:      true,
-          lineNumbers:        'on',
-          minimap:            { enabled: true },
+          ariaLabel: 'OpenSCAD source',
+          fontSize: 13,
+          fontFamily: '"Cascadia Code", "Fira Code", "JetBrains Mono", Consolas, monospace',
+          fontLigatures: true,
+          lineNumbers: 'on',
+          minimap: { enabled: true },
           scrollBeyondLastLine: false,
-          wordWrap:           'on',
-          tabSize:            4,
-          insertSpaces:       true,
-          renderWhitespace:   'selection',
-          smoothScrolling:    true,
-          cursorBlinking:     'smooth',
+          wordWrap: 'on',
+          tabSize: 4,
+          insertSpaces: true,
+          renderWhitespace: 'selection',
+          smoothScrolling: true,
+          cursorBlinking: 'smooth',
           cursorSmoothCaretAnimation: 'on',
-          formatOnPaste:      true,
-          automaticLayout:    true,
-          padding:            { top: 8, bottom: 8 },
+          formatOnPaste: true,
+          automaticLayout: true,
+          padding: { top: 8, bottom: 8 },
         }}
       />
     </div>

@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { getAIProvider, setAIProvider, getAPIKey, setAPIKey, type AIProvider } from './api-key-store';
+import {
+  getAIProvider,
+  setAIProvider,
+  getAPIKey,
+  setAPIKey,
+  type AIProvider,
+} from './api-key-store';
 
 interface Props {
   onClose: () => void;
@@ -7,9 +13,9 @@ interface Props {
 
 export function AISettingsModal({ onClose }: Props) {
   const [provider, setProviderState] = useState<AIProvider>(getAIProvider);
-  const [claudeKey, setClaudeKey]     = useState(() => getAPIKey('claude'));
-  const [openaiKey, setOpenAIKey]     = useState(() => getAPIKey('openai'));
-  const [showKeys, setShowKeys]       = useState(false);
+  const [claudeKey, setClaudeKey] = useState(() => getAPIKey('claude'));
+  const [openaiKey, setOpenAIKey] = useState(() => getAPIKey('openai'));
+  const [showKeys, setShowKeys] = useState(false);
 
   function save() {
     setAIProvider(provider);
@@ -21,16 +27,17 @@ export function AISettingsModal({ onClose }: Props) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="w-[420px] rounded-lg border border-gray-700 bg-gray-900 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-700 px-4 py-3">
           <h2 className="text-sm font-semibold text-white">AI Assistant Settings</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-white"
-          >✕</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-white">
+            ✕
+          </button>
         </div>
 
         <div className="space-y-4 p-4">
@@ -70,9 +77,7 @@ export function AISettingsModal({ onClose }: Props) {
 
           {/* OpenAI key */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-gray-400">
-              OpenAI API Key
-            </label>
+            <label className="mb-1.5 block text-xs font-medium text-gray-400">OpenAI API Key</label>
             <input
               type={showKeys ? 'text' : 'password'}
               value={openaiKey}
@@ -94,8 +99,7 @@ export function AISettingsModal({ onClose }: Props) {
           </label>
 
           <p className="text-[11px] text-gray-500">
-            Keys are stored only in your browser's localStorage and are never sent to any server
-            other than the chosen AI provider.
+            Keys are stored in your browser and sent only to the selected AI provider.
           </p>
         </div>
 

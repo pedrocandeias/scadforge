@@ -5,11 +5,11 @@ import { BaseNode } from './BaseNode';
 import { NODE_DEFS } from '../nodeDefs';
 import { useSetNodeData } from '../NodeDataContext';
 
-export type RerouteNodeData  = Record<string, never>;
-export type CommentNodeData  = { text: string };
+export type RerouteNodeData = Record<string, never>;
+export type CommentNodeData = { text: string };
 export type CodeBlockNodeData = { source: string };
 
-export function RerouteNode({ id }: NodeProps<Node<RerouteNodeData>>) {
+export function RerouteNode(_props: NodeProps<Node<RerouteNodeData>>) {
   const geomColor = PORT_COLORS['geometry'] ?? '#4A90D9';
   return (
     <div className="relative flex h-5 w-5 items-center justify-center rounded-full bg-gray-600 shadow">

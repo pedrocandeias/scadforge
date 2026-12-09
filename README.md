@@ -10,12 +10,14 @@ integrated editing modes** and an **AI assistant** that always stay in sync.
 ## Three Ways to Build
 
 ### 🧱 Visual Editor (TinkerCAD-style)
+
 Drag and drop primitives onto the workplane, position them with transform
 gizmos, snap to grid, and apply boolean operations — union, subtract, intersect.
 Supports 15+ primitive types including box, sphere, cylinder, cone, torus,
 pyramid, wedge, tube, rounded box, polygon, icosahedron, and more.
 
 ### 🔗 Node Graph Editor (Procedural)
+
 Connect nodes to wire together OpenSCAD operations visually — inspired by
 [OpenSCAD Graph Editor](https://github.com/derkork/openscad-graph-editor),
 Blender's Geometry Nodes, and Grasshopper. Build parametric models without
@@ -23,12 +25,15 @@ writing code: expose values as parameters by connecting number nodes to inputs.
 Supports all OpenSCAD built-ins, math nodes, and more.
 
 ### 📝 Code Editor (Full OpenSCAD)
+
 A Monaco-powered code editor with OpenSCAD syntax highlighting, inline
 diagnostics, autocomplete with snippet insertion, and hover documentation for
 all built-in functions.
 
 ### ✦ AI Assistant
+
 A toggleable side panel powered by your own Claude or OpenAI API key:
+
 - **Chat** — ask questions about your model, get suggestions, request modifications
 - **Generate** — describe a shape in plain language → get OpenSCAD code
 - **Node Graph Builder** — describe a parametric model → auto-builds the node graph
@@ -56,73 +61,85 @@ No install. No account. No backend. Runs entirely in your browser.
 ## Feature Status
 
 ### Visual Editor
-| Feature | Status |
-|---|---|
-| 15+ primitive types | ✅ Done |
-| Boolean ops (union / subtract / intersect / hole) | ✅ Done |
-| Snap-to-grid workplane | ✅ Done |
-| Transform gizmo (move / rotate / scale) | ✅ Done |
-| Properties panel | ✅ Done |
-| Object rename, delete | ✅ Done |
-| Color picker per object | 🔄 In progress |
-| Drag & drop from sidebar | 🔄 In progress |
-| Mirror, align, duplicate tools | 🔄 In progress |
-| Ruler / measurement tool | 🔄 In progress |
+
+| Feature                                           | Status         |
+| ------------------------------------------------- | -------------- |
+| 15+ primitive types                               | ✅ Done        |
+| Boolean ops (union / subtract / intersect / hole) | ✅ Done        |
+| Snap-to-grid workplane                            | ✅ Done        |
+| Transform gizmo (move / rotate / scale)           | ✅ Done        |
+| Properties panel                                  | ✅ Done        |
+| Object rename, delete                             | ✅ Done        |
+| Color picker per object                           | 🔄 In progress |
+| Drag & drop from sidebar                          | 🔄 In progress |
+| Mirror, align, duplicate tools                    | 🔄 In progress |
+| Ruler / measurement tool                          | 🔄 In progress |
 
 ### Node Graph Editor
-| Feature | Status |
-|---|---|
-| React Flow canvas with typed ports | ✅ Done |
-| All primitive/boolean/transform nodes | ✅ Done |
-| Math / value / utility nodes | ✅ Done |
+
+| Feature                                      | Status  |
+| -------------------------------------------- | ------- |
+| React Flow canvas with typed ports           | ✅ Done |
+| All primitive/boolean/transform nodes        | ✅ Done |
+| Math / value / utility nodes                 | ✅ Done |
 | Node search palette (Spacebar / right-click) | ✅ Done |
-| Auto-layout (dagre.js, undoable) | ✅ Done |
-| Node deletion (keyboard + context menu) | ✅ Done |
+| Auto-layout (dagre.js, undoable)             | ✅ Done |
+| Node deletion (keyboard + context menu)      | ✅ Done |
 | Code Block node (for unsupported constructs) | ✅ Done |
 
 ### Code Editor
-| Feature | Status |
-|---|---|
+
+| Feature                                  | Status  |
+| ---------------------------------------- | ------- |
 | Monaco with OpenSCAD syntax highlighting | ✅ Done |
-| WASM render on keystroke (debounced) | ✅ Done |
-| Completions with snippet insertion | ✅ Done |
-| Hover documentation | ✅ Done |
-| Inline error markers | ✅ Done |
+| WASM render on keystroke (debounced)     | ✅ Done |
+| Completions with snippet insertion       | ✅ Done |
+| Hover documentation                      | ✅ Done |
+| Inline error markers                     | ✅ Done |
 
 ### AI Assistant
-| Feature | Status |
-|---|---|
+
+| Feature                              | Status         |
+| ------------------------------------ | -------------- |
 | API key management (Claude + OpenAI) | 🔄 In progress |
-| Chat tab with source context | 🔄 In progress |
-| Text-to-3D generation | 🔄 In progress |
-| Node graph builder | 🔄 In progress |
-| Error explainer | 🔄 In progress |
+| Chat tab with source context         | 🔄 In progress |
+| Text-to-3D generation                | 🔄 In progress |
+| Node graph builder                   | 🔄 In progress |
+| Error explainer                      | 🔄 In progress |
 
 ### General
-| Feature | Status |
-|---|---|
-| Real WASM OpenSCAD renderer (CGAL) | ✅ Done |
-| Shared 3D viewport (Three.js) | ✅ Done |
-| Three-way sync (visual ↔ graph ↔ code) | ✅ Done |
-| Undo / redo across all modes | ✅ Done |
-| Export STL / OBJ / .scad | ✅ Done |
-| Open / save project folders | ✅ Done |
-| Dark / light theme | ✅ Done |
-| PWA / offline support | 📋 Planned |
+
+| Feature                                | Status     |
+| -------------------------------------- | ---------- |
+| Real WASM OpenSCAD renderer (CGAL)     | ✅ Done    |
+| Shared 3D viewport (Three.js)          | ✅ Done    |
+| Three-way sync (visual ↔ graph ↔ code) | ✅ Done    |
+| Undo / redo across all modes           | ✅ Done    |
+| Export STL / OBJ / .scad               | ✅ Done    |
+| Open / save project folders            | ✅ Done    |
+| Dark / light theme                     | ✅ Done    |
+| PWA / offline support                  | 📋 Planned |
 
 ---
 
 ## Getting Started
 
 ```bash
-git clone https://github.com/your-org/openscad-studio.git
-cd openscad-studio
-pnpm install
+git clone https://github.com/pedrocandeias/scadforge.git
+cd scadforge
+nvm install
+nvm use
+pnpm install --frozen-lockfile
 pnpm dev
 # open http://localhost:5173
 ```
 
 See [docs/dev-setup.md](docs/dev-setup.md) for prerequisites and full setup.
+
+Use Node.js 24 (`nvm use`) and pnpm 9.15.9. Run `pnpm check` after every
+implementation change: it checks types, lint, unit tests, the production build,
+and browser tests in Chromium and Firefox. See [TESTING.md](TESTING.md) for the
+one-time browser setup. The same gate runs in CI on every push and pull request.
 
 ### Using the AI Assistant
 
@@ -130,7 +147,8 @@ See [docs/dev-setup.md](docs/dev-setup.md) for prerequisites and full setup.
 2. Click the settings icon and enter your API key:
    - [Get a Claude API key](https://console.anthropic.com/)
    - [Get an OpenAI API key](https://platform.openai.com/api-keys)
-3. Your key is stored locally in your browser — never sent anywhere else
+3. Your key is stored locally in your browser. Requests send it and any included
+   model context directly to the selected AI provider.
 
 ---
 
@@ -151,6 +169,7 @@ See [docs/dev-setup.md](docs/dev-setup.md) for prerequisites and full setup.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). High-value areas right now:
+
 - New visual editor primitives and tools (Phase 6)
 - AI panel implementation (Phase 7)
 - Three.js / WebGL performance

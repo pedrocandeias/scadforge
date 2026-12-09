@@ -1,408 +1,214 @@
-# ARCHITECTURE.md — OpenSCAD Studio
+# Architecture — OpenSCAD Studio
 
-## Overview
+This document describes the checked-in implementation of the Scadforge repository,
+whose application and packages are named OpenSCAD Studio. Planned work is tracked in
+[TODO.md](TODO.md), [ROADMAP.md](ROADMAP.md), and [TASKS.md](TASKS.md).
 
-OpenSCAD Studio is a browser-based 3D modelling app with **three integrated
-editing modes** that stay in sync via a shared scene model and OpenSCAD code,
-plus an **AI Assistant** panel for text-to-3D generation, chat, and error explanation:
+## System overview
 
-```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│                              Browser Tab                                     │
-│                                                                              │
-│  ┌────────────────────────────────────────────────────────────────────────┐ │
-│  │                         React UI Shell                                 │ │
-│  │                                                                        │ │
-│  │  ┌─────────────┐  ┌──────────────────┐  ┌───────────────┐  ┌───────┐ │ │
-│  │  │  Visual     │  │  Node Graph      │  │  Code Editor  │  │  AI   │ │ │
-│  │  │  Editor     │  │  Editor          │  │  (Monaco)     │  │ Panel │ │ │
-│  │  │             │  │                  │  │               │  │       │ │ │
-│  │  │ TinkerCAD   │  │ React Flow       │  │ OpenSCAD src  │  │ Chat  │ │ │
-│  │  │ drag & drop │  │ node canvas      │  │ LSP diagnos.  │  │ Gen.  │ │ │
-│  │  │ primitives  │  │ connect nodes    │  │ autocomplete  │  │ Expl. │ │ │
-│  │  │ booleans    │  │ param wiring     │  │               │  │       │ │ │
-│  │  └──────┬──────┘  └───────┬──────────┘  └───────┬───────┘  └───┬───┘ │ │
-│  │         │                 │                      │              │     │ │
-│  │         └─────────────────┼──────────────────────┘              │     │ │
-│  │                           │                                      │     │ │
-│  │             ┌─────────────▼─────────────┐                        │     │ │
-│  │             │   OpenSCAD Source Code     │◄───────────────────────┘     │ │
-│  │             │   (string, the truth)      │  AI writes source directly   │ │
-│  │             └─────────────┬─────────────┘                              │ │
-│  └───────────────────────────┼────────────────────────────────────────────┘ │
-│                              │                                               │
-│         ┌────────────────────▼───────────────────┐   ┌────────────────────┐ │
-│         │              WASM Workers               │   │   AI Provider API  │ │
-│         │  ┌──────────────┐  ┌─────────────────┐ │   │  Claude / OpenAI   │ │
-│         │  │  CSG Worker  │  │ OpenSCAD Worker  │ │   │  (user API key)    │ │
-│         │  │  (Manifold)  │  │  (render/parse)  │ │   └────────────────────┘ │
-│         │  └──────────────┘  └─────────────────┘ │                           │
-│         └────────────────────────────────────────┘                           │
-└──────────────────────────────────────────────────────────────────────────────┘
+The application is a React 18 and TypeScript browser application built with Vite
+and Tailwind CSS. It offers visual modelling, a React Flow node editor, a Monaco
+code editor, and an AI assistant. Zustand stores coordinate the editors. Three.js
+displays geometry, and a Web Worker runs the npm `openscad-wasm` renderer.
+
+There is no application backend or account system. Project files use browser file
+APIs. Optional AI requests go directly from the browser to Anthropic or OpenAI.
+
+```mermaid
+flowchart TD
+  Visual[Visual editor] --> Commands[Commands and history]
+  Code[Monaco editor] --> Commands
+  AI[AI panel] --> Commands
+  Commands --> Source[OpenSCAD source store]
+  Graph[React Flow graph] --> Serializer[Graph serializer]
+  Serializer --> Source
+  Source --> Parser[TypeScript parser and converters]
+  Parser --> Scene[Derived scene objects]
+  Parser --> Graph
+  Source --> Pipeline[Render pipeline]
+  Pipeline --> Worker[OpenSCAD WASM worker]
+  Worker --> Render[Mesh and render status store]
+  Scene --> Viewport[Three.js viewport]
+  Render --> Viewport
+  AI <--> Provider[External AI provider]
 ```
 
----
-
-## Core Principle: OpenSCAD Code as Shared State
-
-Rather than a proprietary scene model, **the canonical state is an OpenSCAD
-source string**. All three editors — and the AI assistant — read from and
-write to this string:
-
-- The **visual editor** serializes its object tree → OpenSCAD code.
-- The **node graph** serializes its node graph → OpenSCAD code.
-- The **code editor** IS the OpenSCAD code.
-- The **AI assistant** generates or patches OpenSCAD code → writes to source.
-
-The WASM OpenSCAD worker renders the code string → geometry for the 3D
-viewport, which is always a passive read-only view of the current code.
-
-```
-Any edit in any mode (including AI)
-    → produces / updates the OpenSCAD source string
-    → WASM worker re-renders → 3D viewport updates
-    → other editors parse the new source and refresh (best-effort)
-```
-
----
-
-## 1. Visual Editor (TinkerCAD Mode)
-
-Built on **Three.js** for the 3D viewport and custom drag-and-drop interaction.
-
-### Primitives
-
-| Shape | Generated OpenSCAD |
-|---|---|
-| Box | `cube([w, h, d], center=true)` |
-| Sphere | `sphere(r=r)` |
-| Cylinder | `cylinder(h=h, r=r)` |
-| Cone | `cylinder(h=h, r1=r1, r2=r2)` |
-| Torus | `rotate_extrude() translate([R,0]) circle(r=r)` |
-| Tube | `difference() { cylinder(h,r=outerR); cylinder(h,r=innerR); }` |
-| Pyramid | `polyhedron()` with 5 points |
-| Wedge | `polyhedron()` with 6 points |
-| Rounded Box | `minkowski() { cube(); sphere(r); }` |
-| Roof | `polyhedron()` with 6 points (gable) |
-| Round Roof | `intersection() { cylinder(); cube(); }` |
-| Half Sphere | `intersection() { sphere(); cube(); }` |
-| Ring | `linear_extrude() difference() { circle(); circle(); }` |
-| Polygon | `linear_extrude() circle(r, $fn=sides)` |
-| Icosahedron | `polyhedron()` with 12 vertices / 20 faces |
-| Text | `text(t, size, font)` |
-| Imported STL | `import("file.stl")` |
-
-### Visual → Code
-
-The object tree (position, size, booleans, grouping) is serialized into clean,
-readable, idiomatic OpenSCAD. Example:
-
-```openscad
-// Generated by OpenSCAD Studio - Visual Editor
-difference() {
-    cube([20, 20, 20], center=true);
-    sphere(r=12);
-}
-```
-
-### Code → Visual (best-effort)
-
-The OpenSCAD source is parsed (by the WASM OpenSCAD worker's AST output).
-Nodes that map to supported primitives and transforms populate the visual
-object tree. Constructs that cannot be represented visually (for-loops,
-custom modules, conditionals) become read-only "code block" objects in the
-visual editor — they render in the viewport but cannot be manipulated visually.
-
-### Other features
-- Snap-to-grid workplane (configurable increment: 0.1 / 0.5 / 1 / 5 / 10 mm)
-- Transform gizmo: translate, rotate, scale
-- Boolean grouping: union / difference / intersection / hole
-- Numeric properties panel
-- Mirror, align, duplicate, color picker, group/ungroup tools
-- Drag & drop from sidebar onto viewport with face-snapping
-
----
-
-## 2. Node Graph Editor (Procedural Mode)
-
-Inspired by [OpenSCAD Graph Editor](https://github.com/derkork/openscad-graph-editor),
-Blender's Geometry Nodes, and Grasshopper (Rhino). Built with
-**[React Flow](https://reactflow.dev/)** as the node canvas.
-
-### Concept
-
-Every OpenSCAD construct is a node with typed input/output ports:
-
-```
-┌────────────────┐        ┌──────────────────────┐
-│   sphere       │        │   difference         │
-│                │        │                      │
-│  r: ●──[12]   ├──▶ A ──│▶ shape               │
-└────────────────┘        │                      ├──▶ 3D output
-┌────────────────┐        │                      │
-│   cube         │        │                      │
-│                │        │                      │
-│  size: ●─[20] ├──▶ B ──│▶ tool                │
-└────────────────┘        └──────────────────────┘
-```
-
-### Node Categories
-
-| Category | Examples |
-|---|---|
-| **Primitives** | sphere, cube, cylinder, cone, torus, text |
-| **Transforms** | translate, rotate, scale, mirror, multmatrix |
-| **Booleans** | union, difference, intersection |
-| **Math** | add, subtract, multiply, divide, abs, sin, cos, pow |
-| **Values** | number, string, vector2, vector3, boolean |
-| **Logic** | if/else, ternary |
-| **Iteration** | for loop, linear_extrude, rotate_extrude |
-| **Custom** | user-defined modules and functions (sub-graphs) |
-| **Utilities** | reroute, comment, group frame |
-
-### Node Graph → Code
-
-The graph is a DAG (Directed Acyclic Graph). Code generation traverses the
-graph from output nodes backwards and emits OpenSCAD. Example graph output:
-
-```openscad
-// Generated by OpenSCAD Studio - Node Graph
-module my_model(size = 20, hole_r = 12) {
-    difference() {
-        cube([size, size, size], center=true);
-        sphere(r=hole_r);
-    }
-}
-my_model();
-```
-
-Parameters wired to input ports with no upstream connection become module
-parameters — enabling easy parametric design without writing code.
-
-### Code → Node Graph (best-effort)
-
-Simple, flat OpenSCAD programs (primitives + booleans + transforms, no complex
-control flow) can be reverse-compiled back into a node graph. Programs with
-loops, recursion, or complex variable scoping are shown as a "Code Block" node
-that renders correctly but cannot be decomposed further.
-
----
-
-## 3. Code Editor (OpenSCAD Mode)
-
-A **Monaco Editor** instance with full OpenSCAD language support.
-
-- Custom Monarch tokenizer for syntax highlighting.
-- Completion provider with snippet insertion for all built-ins.
-- Hover documentation for all built-in functions.
-- Code changes trigger a debounced re-render in the WASM worker.
-- WASM render errors appear as Monaco markers (red squiggles).
-- "Ask AI" button in editor toolbar pre-fills AI chat with selected code.
-
----
-
-## 4. AI Assistant Panel
-
-A toggleable right-side panel (360px) with three tabs:
-
-### 4a. Chat Tab
-- Conversational assistant always aware of the current OpenSCAD source.
-- Responses streamed token by token.
-- Code blocks rendered with syntax highlighting + "Apply to editor" / "Insert at cursor" buttons.
-- Session history cleared on New Project.
-
-### 4b. Generate Tab
-Two sub-modes:
-
-**Text-to-3D:** Natural language description → OpenSCAD code → viewport preview.
-Accept replaces current source.
-
-**Node Graph Builder:** Natural language description → OpenSCAD code →
-`codeToGraph()` → React Flow nodes. Accept populates graph-store and switches
-to Graph tab.
-
-### 4c. Explain Tab
-- Auto-triggered when the WASM worker returns errors.
-- Shows the error + relevant source lines.
-- "Explain & Fix" → AI explains the error and provides corrected code.
-- "Apply Fix" replaces source and re-renders.
-- After successful renders, proactive suggestions for anti-patterns.
-
-### AI Provider
-
-Users bring their own API key. Two providers supported:
-- **Claude** (Anthropic) — `claude-opus-4-5` default, direct browser API calls
-- **OpenAI** — `gpt-4o` default
-
-API keys stored in localStorage, never sent anywhere except the chosen provider.
-All AI calls made directly from the browser — no backend proxy.
-
----
-
-## 5. WASM Workers
-
-All heavy computation runs in Web Workers off the main thread.
-
-### 5a. CSG Worker (`packages/wasm-csg/`)
-
-Uses **Manifold** (WASM) for real-time boolean CSG in the visual editor.
-Returns `{ vertices: Float32Array, faces: Uint32Array }` as `Transferable`.
-
-### 5b. OpenSCAD Worker (`packages/wasm-openscad/`)
-
-Uses the `openscad-wasm` npm package (v0.0.4) — OpenSCAD compiled to WASM,
-self-contained, no CDN dependency. Responsibilities:
-- Render OpenSCAD source → STL → geometry (for all three modes' shared 3D viewport).
-- Parse OpenSCAD source → AST JSON (for code→visual and code→graph conversion).
-- Validate source → diagnostics (feeding the code editor markers).
-
----
-
-## 6. 3D Viewport
-
-A shared **Three.js** canvas always visible alongside whichever editor is
-active. It is purely a consumer of geometry from the WASM workers — it holds
-no canonical state.
-
-- Perspective camera, orbit / pan / zoom.
-- Displays the last successfully rendered geometry.
-- Shows render errors in an overlay while editing.
-- Configurable view: solid, wireframe.
-- Always mounted regardless of active editor tab.
-
----
-
-## 7. Undo / Redo
-
-A shared command stack (Zustand middleware) covers all three modes. Since
-OpenSCAD source is the canonical state, every undoable action is ultimately
-a `(previousSource, nextSource)` pair — simple and mode-agnostic.
-
-AI-applied changes (Apply, Apply Fix, Accept) are also undoable via the
-same command stack.
-
-Undo history: 200 steps. `Ctrl+Z` / `Ctrl+Shift+Z` work globally.
-
----
-
-## 8. Project & File Management
-
-- **File System Access API** for opening/saving to the local filesystem.
-- Project structure:
-
-```
-my-project/
-├── main.scad          ← canonical OpenSCAD source
-├── graph.json         ← node graph layout (positions, UI state)
-└── imports/           ← referenced STL files
+The diagram shows logical flows. Graph reconstruction currently occurs on editor
+initialization; it is not a continuous subscription equivalent to scene sync.
+Some graph updates also bypass the command history. These are follow-up items,
+not guarantees of complete synchronization or undo coverage.
+
+## Repository boundaries
+
+| Location                      | Responsibility                                                         |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| `apps/web/src/App.tsx`        | Shell, active editors, shared viewport, top-level hooks                |
+| `apps/web/src/visual-editor/` | Primitive library, properties, tools, selection and transforms         |
+| `apps/web/src/node-editor/`   | React Flow canvas, definitions, node components, dagre layout          |
+| `apps/web/src/code-editor/`   | Monaco language registration, completions, hover and diagnostics       |
+| `apps/web/src/viewport/`      | Three.js scene, object previews, rendered mesh, camera and interaction |
+| `apps/web/src/serialization/` | Parser, source/scene/graph conversions, mesh and file exports          |
+| `apps/web/src/stores/`        | Canonical source, derived models, history, render and UI state         |
+| `apps/web/src/commands/`      | Undoable model and layout changes                                      |
+| `apps/web/src/hooks/`         | Render pipeline, scene synchronization and undo shortcuts              |
+| `apps/web/src/workers/`       | Worker implementations and request/response clients                    |
+| `apps/web/src/ai/`            | Provider streaming, settings, chat, generation and explanation UI      |
+| `apps/web/src/project/`       | Local project directories and recent-project metadata                  |
+| `packages/ui/`                | Shared types for models, commands, ports, meshes and worker messages   |
+| `packages/wasm-openscad/`     | OpenSCAD worker API types; runtime implementation lives in the app     |
+| `packages/wasm-csg/`          | CSG worker API types; runtime worker remains a stub                    |
+| `packages/lsp/`               | Placeholder language-server entry point                                |
+| `apps/web/tests/e2e/`         | Playwright browser tests                                               |
+
+Workspace packages export TypeScript source directly. They are not independently
+built services. `packages/ui` currently exports shared types rather than a library
+of reusable React components.
+
+## State and editing
+
+The canonical model is the OpenSCAD source string in `source-store.ts`. Other
+stores contain editor representations or transient application state:
+
+| Store           | Contents                                                 |
+| --------------- | -------------------------------------------------------- |
+| `source-store`  | Source text and the origin of its latest update          |
+| `scene-store`   | Visual objects, selection, workplane and grid settings   |
+| `graph-store`   | Nodes, edges, graph viewport and subgraph data           |
+| `history-store` | Past/future command stacks, capped at 200 past commands  |
+| `render-store`  | Rendered mesh, errors, logs, timing and rendering status |
+| `ui-store`      | Active editor, theme, panels and project display state   |
+| `ai-store`      | AI panel/tab state, chat and generation state            |
+
+`setSource` updates text and origin; it does not create an undo entry. Commands
+implement `execute()` and `undo()` and run through `history-store.execute()`.
+`CodeEditCommand` stores before/after source. Visual commands update scene data
+and use `serialization/sync-source.ts` to regenerate the source.
+
+Valid sync origins are `code`, `visual`, `graph`, `external`, and `null`.
+Origin guards prevent an editor from rebuilding its own representation from the
+source it just produced. AI-generated edits currently use `CodeEditCommand` with
+origin `code`; there is no separate `ai` origin.
+
+`useSceneSync` subscribes to source changes at the app level and refreshes the
+scene unless the origin is `visual`. `NodeEditor` parses source when it mounts,
+except when the source already belongs to the graph. Graph edits serialize through
+`graph-to-code.ts`; layout and other editor metadata also live in graph state.
+
+## Parsing and serialization
+
+All editor conversion logic lives under `apps/web/src/serialization/`:
+
+- `openscad-parser.ts` is a TypeScript recursive-descent parser. It is not the
+  OpenSCAD WASM compiler's AST interface.
+- `visual-to-code.ts` serializes scene objects, transformations, colors and boolean
+  grouping; `code-to-visual.ts` reconstructs supported patterns from the parsed AST.
+- `graph-to-code.ts` serializes graph nodes and connections; `code-to-graph.ts`
+  creates supported nodes and code-block representations.
+- `export-stl.ts` and `export-obj.ts` serialize mesh data. `save-file.ts` handles
+  saving exported output.
+
+Conversion back into editable objects or nodes is best-effort. The parser and
+converters cover a subset of OpenSCAD; unsupported constructs may not appear in
+the visual scene. The full source remains available to the renderer, but an edit
+that regenerates source from a partial representation can lose information.
+Round-trip fidelity for arbitrary OpenSCAD programs is not guaranteed.
+
+## Rendering and viewport
+
+`useRenderPipeline` creates the OpenSCAD worker, renders initial source, and
+subscribes to source changes. Visual updates are scheduled with no debounce;
+other origins wait 500 ms. Empty source clears the mesh. Before rendering, the
+hook strips `color()` calls with a regex to work around the renderer's color
+handling; the source store retains the original text.
+
+`workers/openscad-worker.ts` lazily initializes `openscad-wasm`, calls
+`renderToStl()`, parses ASCII STL into `Float32Array` vertices and `Uint32Array`
+indices, and transfers the buffers back to the main thread. Responses carry the
+request ID and logs or errors. The worker retries once with a fresh WASM instance
+on numeric exceptions and handles empty output separately. Its parse request uses
+the same TypeScript parser as the editors.
+
+The renderer module includes its WASM binary. The current path does not depend on
+a custom Docker build or separate committed WASM assets. The root `build:wasm`
+script refers to absent build scripts and is not a functioning build path.
+
+`ThreeViewport` remains mounted across editor switches and has two geometry paths:
+
+1. Per-object Three.js meshes reconstructed from scene data, with colors,
+   selection, gizmos and interaction.
+2. The worker-generated mesh, used in code and graph modes and for visual boolean
+   groups. Ungrouped visual primitives retain colored object previews. The model
+   is hidden while rendering, and an empty result never falls back to operands.
+
+Boolean results use the same mesh data as STL/OBJ exports. Operand proxies remain
+available for visual selection and transforms but are not drawn over the result.
+The STL-based renderer does not preserve per-object colors in evaluated meshes.
+Ungrouped primitive previews remain approximations; they are not export geometry.
+
+The separate `csg-worker.ts` is a placeholder that copies the first input mesh for
+any boolean request. Manifold acceleration is not implemented. Actual OpenSCAD
+boolean evaluation occurs through the OpenSCAD renderer.
+
+## Code editor and language support
+
+Monaco uses `openscad-language.ts` for language/tokenizer setup and
+`lsp-client.ts` for built-in completion snippets and hover documentation. Render
+errors feed editor diagnostics. Despite its filename, the current client is not
+connected to a full language server. `packages/lsp/src/index.ts` exports a
+`startLSP()` function that throws an unimplemented error.
+
+## AI integration and data flow
+
+The AI panel provides chat, generation and error explanation components.
+`ai-client.ts` selects a provider, makes a streaming `fetch` request, parses SSE
+data, and supports cancellation through `AbortSignal`. HTTP errors currently
+surface through a generic provider error callback.
+
+Provider selection and API keys are stored in browser localStorage by
+`api-key-store.ts`. Requests transmit the chosen key to its provider for
+authentication, along with prompts and any included source or error context.
+There is no application-owned proxy or server-side key store.
+
+Applying generated code or a fix uses `CodeEditCommand`, making the source
+replacement undoable and triggering the normal parsing and render pipeline.
+AI components exist in source; their presence does not establish live-provider
+compatibility or end-to-end coverage. Automated tests should mock provider traffic.
+
+## Persistence and export
+
+The `projectManager` singleton uses `showDirectoryPicker` and the File System
+Access API. A project directory contains:
+
+```text
+project/
+  main.scad    # canonical source
+  graph.json   # graph data and editor layout
 ```
 
-The `graph.json` stores only the visual layout of the node graph (node
-positions, comment text, UI zoom). The actual model is always in `main.scad`.
+The current directory handle is held in memory. Up to five recent project names
+and timestamps are stored in localStorage; these are not persisted directory
+handles. Opening a project loads source and optional graph data and resets scene
+and history state. New Project clears the model and directory association.
+Directory workflows require browser API support, checked by `isSupported()`.
 
----
+Exports include binary STL, Wavefront OBJ and OpenSCAD source. Browser downloads
+and file APIs are the persistence boundary; there is no implemented cloud storage,
+OPFS project store, service worker or offline installation flow.
 
-## 9. Mode Switching & Sync
+## Validation and development
 
-```
-User switches from Visual → Node Graph
-  1. Current OpenSCAD source is parsed → best-effort node graph reconstruction
-  2. Nodes that can't be represented show as "Code Block" nodes
-  3. User edits the graph
-  4. Graph → OpenSCAD code is regenerated
-  5. WASM worker re-renders the 3D viewport
+Use Node.js 24 (see `.nvmrc`) and pnpm 9.15.9 (see `packageManager`). Root scripts delegate to the workspace packages:
+`pnpm dev`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, and
+`pnpm test:e2e`. Run `pnpm check` for the complete required gate, also executed by
+`.github/workflows/check.yml` on pushes and pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance.
 
-AI applies generated code
-  1. setSource(generatedCode, 'ai') called
-  2. All three editors re-parse (same as any other source update)
-  3. WASM worker re-renders the 3D viewport
-  4. Action is pushed to history stack → undoable
+Vitest runs colocated `src/**/*.test.ts` and `*.test.tsx` files in jsdom, with
+worker mocks from `test-setup.ts`. Playwright tests live in
+`apps/web/tests/e2e/`, launch or reuse Vite at localhost:5173, and define Chromium
+and Firefox projects. Unit coverage includes serializers, source/history stores,
+worker-client behavior, STL export and project management; mocked workers do not
+prove that the actual WASM runtime works in a browser.
 
-All three editors and the AI always reflect the same source.
-```
-
----
-
-## 10. Tech Stack
-
-| Concern | Technology |
-|---|---|
-| UI framework | React 18 + Tailwind CSS |
-| Node graph canvas | React Flow |
-| 3D rendering | Three.js |
-| Code editor | Monaco Editor |
-| CSG booleans | Manifold (WASM) |
-| OpenSCAD render/parse | openscad-wasm npm package |
-| Graph layout | dagre.js |
-| State management | Zustand |
-| Build tool | Vite |
-| Testing | Vitest + Playwright |
-| Language | TypeScript (strict) |
-| Packages | pnpm workspaces |
-| AI providers | Anthropic Claude API, OpenAI API (user key) |
-
----
-
-## 11. Directory Structure
-
-```
-openscad-studio/
-├── apps/
-│   └── web/
-│       ├── src/
-│       │   ├── main.tsx
-│       │   ├── App.tsx
-│       │   ├── visual-editor/     # TinkerCAD-style drag & drop
-│       │   │   ├── VisualEditor.tsx
-│       │   │   ├── PrimitiveLibrary.tsx
-│       │   │   ├── PropertiesPanel.tsx
-│       │   │   ├── TransformGizmo.tsx
-│       │   │   └── Workplane.tsx
-│       │   ├── node-editor/       # React Flow node graph
-│       │   │   ├── NodeCanvas.tsx
-│       │   │   ├── NodeEditor.tsx
-│       │   │   ├── NodePalette.tsx
-│       │   │   ├── nodeDefs.ts
-│       │   │   ├── nodeTypes.ts
-│       │   │   ├── layout.ts
-│       │   │   └── nodes/         # One component per node type
-│       │   ├── code-editor/       # Monaco + LSP
-│       │   │   ├── CodeEditor.tsx
-│       │   │   ├── openscad-language.ts
-│       │   │   └── lsp-client.ts
-│       │   ├── viewport/          # Shared Three.js 3D view
-│       │   │   └── ThreeViewport.tsx
-│       │   ├── ai/                # AI assistant panel
-│       │   │   ├── AIPanel.tsx
-│       │   │   ├── ChatTab.tsx
-│       │   │   ├── GenerateTab.tsx
-│       │   │   ├── ExplainTab.tsx
-│       │   │   ├── AISettingsModal.tsx
-│       │   │   ├── ai-client.ts
-│       │   │   └── api-key-store.ts
-│       │   ├── toolbar/           # Mode switcher, export, settings
-│       │   ├── console/           # Output log, errors
-│       │   ├── project/           # ProjectManager
-│       │   ├── stores/            # Zustand stores
-│       │   │   ├── source-store.ts    # OpenSCAD source string (canonical)
-│       │   │   ├── graph-store.ts     # Node graph layout/UI state
-│       │   │   ├── scene-store.ts     # Visual editor object tree
-│       │   │   ├── history-store.ts   # Undo/redo command stack
-│       │   │   ├── ui-store.ts        # UI state (theme, pane sizes, etc.)
-│       │   │   └── ai-store.ts        # AI panel state
-│       │   └── serialization/
-│       │       ├── visual-to-code.ts
-│       │       ├── code-to-visual.ts
-│       │       ├── graph-to-code.ts
-│       │       ├── code-to-graph.ts
-│       │       ├── export-stl.ts
-│       │       └── export-obj.ts
-│       └── package.json
-├── packages/
-│   ├── wasm-csg/              # Manifold WASM + CSG Worker
-│   ├── wasm-openscad/         # OpenSCAD WASM + render/parse Worker
-│   ├── lsp/                   # OpenSCAD language server
-│   └── ui/                    # Shared React components + types
-├── docs/
-└── [root docs]
-```
+Keep implementation gaps separate from future product plans. The highest-value
+follow-ups are tracked in [TODO.md](TODO.md), including geometry fidelity,
+synchronization/history coverage, worker reliability and documentation drift.

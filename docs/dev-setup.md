@@ -1,130 +1,75 @@
-# Developer Setup
+# Developer setup
+
+OpenSCAD Studio is a browser application built with React and Vite. Development
+runs a local web server; there is no Electron process or desktop packaging step.
 
 ## Requirements
 
-| Tool | Version | Notes |
-|---|---|---|
-| Node.js | 20+ | Use `nvm` or `fnm` to manage versions |
-| pnpm | 9+ | `npm install -g pnpm` |
-| Docker | Any recent | Only for rebuilding WASM from source |
-| Git | 2.x | |
-| Linux | Ubuntu 22.04+ / Fedora 38+ / Arch | GTK3 required |
+| Tool    | Version             | Notes                                                     |
+| ------- | ------------------- | --------------------------------------------------------- |
+| Node.js | 24                  | Recorded in the root `.nvmrc`; use the same runtime as CI |
+| pnpm    | 9.15.9              | Recorded in the root `packageManager` field               |
+| Git     | 2.x                 | Clone and contribute changes                              |
+| Browser | Chromium or Firefox | Both are covered by Playwright                            |
 
-### Linux System Dependencies (Electron)
-
-```bash
-# Ubuntu / Debian
-sudo apt install libgtk-3-dev libxss1 libnss3 libasound2 libgbm1
-
-# Fedora
-sudo dnf install gtk3-devel libXScrnSaver nss alsa-lib mesa-libgbm
-```
-
----
-
-## First-time Setup
+## First-time setup
 
 ```bash
-git clone https://github.com/your-org/openscad-ide.git
-cd openscad-ide
-pnpm install
+git clone https://github.com/pedrocandeias/scadforge.git
+cd scadforge
+nvm install
+nvm use
+npm install -g pnpm@9.15.9
+pnpm install --frozen-lockfile
+pnpm --filter @openscad-studio/web exec playwright install chromium firefox
 ```
 
-This installs all workspace dependencies including Electron, React, Monaco,
-Three.js, and development tooling.
+If you use another Node version manager, select Node.js 24 before installing
+packages. On a fresh Linux machine, install browser system dependencies with
+`pnpm --filter @openscad-studio/web exec playwright install --with-deps chromium firefox`.
+The workflow performs that step automatically in CI.
 
----
-
-## Running in Development
+## Development and builds
 
 ```bash
-pnpm dev
+pnpm dev       # Vite at http://localhost:5173
+pnpm build     # Production output in apps/web/dist/
+pnpm preview   # Serve the production build locally
 ```
 
-This concurrently:
-1. Starts Vite for the renderer (hot reload on file change)
-2. Compiles the main process TypeScript with `tsc --watch`
-3. Launches Electron pointing at the Vite dev server
+Vite hot-reloads application edits. Workspace packages export TypeScript source;
+there is no separate backend, LSP service or desktop process to start.
 
-The app window opens automatically. Changes to renderer code hot-reload;
-changes to main process code require an `rs` (restart) in the terminal.
-
----
-
-## Environment Variables
-
-Create a `.env` file at the root (not committed):
-
-```env
-# Set to 'true' to open DevTools automatically on launch
-OPENSCAD_IDE_DEVTOOLS=true
-
-# Override the LSP server command (default: node packages/lsp/dist/server.js)
-OPENSCAD_IDE_LSP_CMD=node packages/lsp/src/server.ts
-```
-
----
-
-## Building the WASM Renderer
-
-The pre-built WASM binary lives at `packages/wasm-renderer/dist/` and is
-committed to the repo so most contributors don't need to rebuild it.
-
-To rebuild (requires Docker):
+## Required checks
 
 ```bash
-pnpm build:wasm
+pnpm check
 ```
 
-This pulls the `emscripten/emsdk` Docker image and compiles OpenSCAD with the
-flags in `scripts/build-wasm.sh`. The build takes ~10–20 minutes.
+Run this gate after implementation changes. It performs type checking, lint,
+unit/component tests, the production build, and the Chromium/Firefox browser
+suite. The same gate runs on every push and pull request. See
+[TESTING.md](../TESTING.md) for coverage, focused test commands and failure artifacts.
 
-See [`docs/wasm-build.md`](wasm-build.md) for full details and troubleshooting.
+For formatting, use `pnpm exec prettier --write <files>`. The staged-file hook
+runs ESLint fixes and Prettier on matching staged files; review those edits.
+`pnpm format` formats the whole repository and can change unrelated files.
 
----
+## WASM renderer
 
-## Running Tests
+The web worker imports the `openscad-wasm` npm package, whose module embeds its
+WASM binary. Docker and a custom compiler build are unnecessary for normal
+application development. The root `build:wasm` command currently references
+missing scripts; it is not a working setup step. The custom build notes in
+[wasm-build.md](wasm-build.md) need reconciliation before that path is used.
 
-```bash
-# Unit tests (Vitest)
-pnpm test
+## Local configuration and files
 
-# Unit tests in watch mode
-pnpm test --watch
+No `.env` file or API key is required to develop or run the tests. Optional AI
+provider keys are entered through the application's settings and stored in browser
+localStorage. AI requests send the key and request context to the selected provider.
 
-# End-to-end tests (Playwright + Electron)
-pnpm test:e2e
-
-# Type checking only (no emit)
-pnpm typecheck
-```
-
----
-
-## Linting & Formatting
-
-```bash
-pnpm lint       # ESLint
-pnpm format     # Prettier (writes files)
-pnpm format:check  # Prettier (check only, used in CI)
-```
-
-Pre-commit hooks (Husky + lint-staged) run `lint` and `format:check`
-automatically on staged files.
-
----
-
-## Packaging
-
-```bash
-# Build and package as AppImage
-pnpm package:linux
-
-# Output lands in dist/
-ls dist/
-# openscad-ide-0.1.0.AppImage
-# openscad-ide_0.1.0_amd64.deb
-```
-
-Requires all WASM and TypeScript builds to be current. Run `pnpm build` first
-if you're not coming straight from `pnpm dev`.
+Environment files are ignored, with an exception for `.env.example` templates.
+The root agent instruction files and `scadforge.code-workspace` are local-only;
+they are not required for a fresh checkout. The dependency lockfile remains
+tracked. Do not copy real credentials into committed templates.

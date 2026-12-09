@@ -1,9 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { codeToVisual } from './code-to-visual';
-import type {
-  OpenSCADAst, OpenSCADNode, OpenSCADArg, OpenSCADExpr,
-  SceneObject,
-} from '@openscad-studio/ui';
+import type { OpenSCADAst, OpenSCADNode, OpenSCADArg, OpenSCADExpr } from '@openscad-studio/ui';
 
 // ── AST building helpers ──────────────────────────────────────────────────────
 
@@ -34,9 +31,7 @@ describe('codeToVisual', () => {
   });
 
   it('ignores non-module-call AST nodes', () => {
-    const ast: OpenSCADAst = [
-      { kind: 'variable', name: 'x', value: { kind: 'number', value: 5 } },
-    ];
+    const ast: OpenSCADAst = [{ kind: 'variable', name: 'x', value: { kind: 'number', value: 5 } }];
     expect(codeToVisual(ast)).toHaveLength(0);
   });
 
@@ -64,7 +59,12 @@ describe('codeToVisual', () => {
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);
     expect(result[0]?.type).toBe('box');
-    const p = result[0]?.params as { width: number; height: number; depth: number; center: boolean };
+    const p = result[0]?.params as {
+      width: number;
+      height: number;
+      depth: number;
+      center: boolean;
+    };
     expect(p.width).toBe(20);
     expect(p.height).toBe(15);
     expect(p.depth).toBe(10);
@@ -82,7 +82,9 @@ describe('codeToVisual', () => {
   });
 
   it('parses cylinder', () => {
-    const ast: OpenSCADAst = [call('cylinder', [named('h', num(30)), named('r', num(5)), named('$fn', num(32))])];
+    const ast: OpenSCADAst = [
+      call('cylinder', [named('h', num(30)), named('r', num(5)), named('$fn', num(32))]),
+    ];
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);
     expect(result[0]?.type).toBe('cylinder');
@@ -93,13 +95,23 @@ describe('codeToVisual', () => {
   });
 
   it('parses cylinder with r1/r2 as cone', () => {
-    const ast: OpenSCADAst = [call('cylinder', [
-      named('h', num(20)), named('r1', num(10)), named('r2', num(2)), named('$fn', num(32)),
-    ])];
+    const ast: OpenSCADAst = [
+      call('cylinder', [
+        named('h', num(20)),
+        named('r1', num(10)),
+        named('r2', num(2)),
+        named('$fn', num(32)),
+      ]),
+    ];
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);
     expect(result[0]?.type).toBe('cone');
-    const p = result[0]?.params as { height: number; radiusBottom: number; radiusTop: number; fn: number };
+    const p = result[0]?.params as {
+      height: number;
+      radiusBottom: number;
+      radiusTop: number;
+      fn: number;
+    };
     expect(p.height).toBe(20);
     expect(p.radiusBottom).toBe(10);
     expect(p.radiusTop).toBe(2);
@@ -107,13 +119,15 @@ describe('codeToVisual', () => {
   });
 
   it('parses text', () => {
-    const ast: OpenSCADAst = [call('text', [
-      named('text', str('Hello')),
-      named('size', num(12)),
-      named('font', str('Liberation Sans')),
-      named('halign', str('left')),
-      named('valign', str('baseline')),
-    ])];
+    const ast: OpenSCADAst = [
+      call('text', [
+        named('text', str('Hello')),
+        named('size', num(12)),
+        named('font', str('Liberation Sans')),
+        named('halign', str('left')),
+        named('valign', str('baseline')),
+      ]),
+    ];
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);
     expect(result[0]?.type).toBe('text');
@@ -124,11 +138,13 @@ describe('codeToVisual', () => {
   });
 
   it('torus (rotate_extrude + translate + circle) → torus object', () => {
-    const ast: OpenSCADAst = [call('rotate_extrude', [named('$fn', num(32))], [
-      call('translate', [pos(vec(10, 0, 0))], [
-        call('circle', [pos(num(3))]),
-      ]),
-    ])];
+    const ast: OpenSCADAst = [
+      call(
+        'rotate_extrude',
+        [named('$fn', num(32))],
+        [call('translate', [pos(vec(10, 0, 0))], [call('circle', [pos(num(3))])])],
+      ),
+    ];
     const result = codeToVisual(ast);
     expect(result[0]?.type).toBe('torus');
     expect((result[0]?.params as { outerRadius: number }).outerRadius).toBe(10);
@@ -138,9 +154,9 @@ describe('codeToVisual', () => {
   // ── Transforms ───────────────────────────────────────────────────────────
 
   it('applies translate transform', () => {
-    const ast: OpenSCADAst = [call('translate', [pos(vec(5, 10, 3))], [
-      call('sphere', [named('r', num(5))]),
-    ])];
+    const ast: OpenSCADAst = [
+      call('translate', [pos(vec(5, 10, 3))], [call('sphere', [named('r', num(5))])]),
+    ];
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);
     expect(result[0]?.type).toBe('sphere');
@@ -148,9 +164,9 @@ describe('codeToVisual', () => {
   });
 
   it('applies rotate transform', () => {
-    const ast: OpenSCADAst = [call('rotate', [pos(vec(0, 0, 45))], [
-      call('cube', [pos(vec(10, 10, 10))]),
-    ])];
+    const ast: OpenSCADAst = [
+      call('rotate', [pos(vec(0, 0, 45))], [call('cube', [pos(vec(10, 10, 10))])]),
+    ];
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);
     expect(result[0]?.type).toBe('box');
@@ -158,9 +174,9 @@ describe('codeToVisual', () => {
   });
 
   it('applies scale transform', () => {
-    const ast: OpenSCADAst = [call('scale', [pos(vec(2, 1, 0.5))], [
-      call('sphere', [named('r', num(5))]),
-    ])];
+    const ast: OpenSCADAst = [
+      call('scale', [pos(vec(2, 1, 0.5))], [call('sphere', [named('r', num(5))])]),
+    ];
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);
     expect(result[0]?.transform.scale).toEqual({ x: 2, y: 1, z: 0.5 });
@@ -168,9 +184,7 @@ describe('codeToVisual', () => {
 
   it('chains translate → sphere: primitive keeps identity position and inherits translate', () => {
     const ast: OpenSCADAst = [
-      call('translate', [pos(vec(1, 2, 3))], [
-        call('sphere', [named('r', num(7))]),
-      ]),
+      call('translate', [pos(vec(1, 2, 3))], [call('sphere', [named('r', num(7))])]),
     ];
     const result = codeToVisual(ast);
     expect(result[0]?.transform.position).toEqual({ x: 1, y: 2, z: 3 });
@@ -180,10 +194,16 @@ describe('codeToVisual', () => {
   // ── Booleans ─────────────────────────────────────────────────────────────
 
   it('parses difference: first child is base, rest are operands', () => {
-    const ast: OpenSCADAst = [call('difference', [], [
-      call('cube', [pos(vec(20, 20, 20)), named('center', bool(true))]),
-      call('sphere', [named('r', num(12))]),
-    ])];
+    const ast: OpenSCADAst = [
+      call(
+        'difference',
+        [],
+        [
+          call('cube', [pos(vec(20, 20, 20)), named('center', bool(true))]),
+          call('sphere', [named('r', num(12))]),
+        ],
+      ),
+    ];
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);
     expect(result[0]?.type).toBe('box');
@@ -193,10 +213,13 @@ describe('codeToVisual', () => {
   });
 
   it('parses union', () => {
-    const ast: OpenSCADAst = [call('union', [], [
-      call('cube', [pos(vec(10, 10, 10))]),
-      call('sphere', [named('r', num(5))]),
-    ])];
+    const ast: OpenSCADAst = [
+      call(
+        'union',
+        [],
+        [call('cube', [pos(vec(10, 10, 10))]), call('sphere', [named('r', num(5))])],
+      ),
+    ];
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);
     expect(result[0]?.operation).toBe('union');
@@ -205,10 +228,13 @@ describe('codeToVisual', () => {
   });
 
   it('parses intersection', () => {
-    const ast: OpenSCADAst = [call('intersection', [], [
-      call('sphere', [named('r', num(10))]),
-      call('cube', [pos(vec(15, 15, 15))]),
-    ])];
+    const ast: OpenSCADAst = [
+      call(
+        'intersection',
+        [],
+        [call('sphere', [named('r', num(10))]), call('cube', [pos(vec(15, 15, 15))])],
+      ),
+    ];
     const result = codeToVisual(ast);
     expect(result[0]?.operation).toBe('intersection');
     expect(result[0]?.type).toBe('sphere');
@@ -219,13 +245,20 @@ describe('codeToVisual', () => {
     // primitive, so the inner difference's sphere children are overwritten by the
     // outer union's remaining children (cylinder). The outer 'union' operation is
     // correctly preserved; the inner difference is partially represented.
-    const ast: OpenSCADAst = [call('union', [], [
-      call('difference', [], [
-        call('cube', [pos(vec(20, 20, 20))]),
-        call('sphere', [named('r', num(8))]),
-      ]),
-      call('cylinder', [named('h', num(10)), named('r', num(5))]),
-    ])];
+    const ast: OpenSCADAst = [
+      call(
+        'union',
+        [],
+        [
+          call(
+            'difference',
+            [],
+            [call('cube', [pos(vec(20, 20, 20))]), call('sphere', [named('r', num(8))])],
+          ),
+          call('cylinder', [named('h', num(10)), named('r', num(5))]),
+        ],
+      ),
+    ];
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);
     expect(result[0]?.operation).toBe('union');
@@ -267,7 +300,12 @@ describe('codeToVisual', () => {
     const ast: OpenSCADAst = [call('cube', [pos(vec(20, 15, 10)), named('center', bool(true))])];
     const result = codeToVisual(ast);
     expect(result[0]?.type).toBe('box');
-    const p = result[0]?.params as { width: number; height: number; depth: number; center: boolean };
+    const p = result[0]?.params as {
+      width: number;
+      height: number;
+      depth: number;
+      center: boolean;
+    };
     expect(p.width).toBe(20);
     expect(p.height).toBe(15);
     expect(p.depth).toBe(10);
@@ -275,7 +313,9 @@ describe('codeToVisual', () => {
   });
 
   it('round-trip cylinder', () => {
-    const ast: OpenSCADAst = [call('cylinder', [named('h', num(30)), named('r', num(5)), named('$fn', num(32))])];
+    const ast: OpenSCADAst = [
+      call('cylinder', [named('h', num(30)), named('r', num(5)), named('$fn', num(32))]),
+    ];
     const result = codeToVisual(ast);
     expect(result[0]?.type).toBe('cylinder');
     const p = result[0]?.params as { height: number; radius: number };
@@ -284,9 +324,14 @@ describe('codeToVisual', () => {
   });
 
   it('round-trip cone', () => {
-    const ast: OpenSCADAst = [call('cylinder', [
-      named('h', num(20)), named('r1', num(10)), named('r2', num(2)), named('$fn', num(32)),
-    ])];
+    const ast: OpenSCADAst = [
+      call('cylinder', [
+        named('h', num(20)),
+        named('r1', num(10)),
+        named('r2', num(2)),
+        named('$fn', num(32)),
+      ]),
+    ];
     const result = codeToVisual(ast);
     expect(result[0]?.type).toBe('cone');
     const p = result[0]?.params as { height: number; radiusBottom: number; radiusTop: number };
@@ -296,13 +341,15 @@ describe('codeToVisual', () => {
   });
 
   it('round-trip text', () => {
-    const ast: OpenSCADAst = [call('text', [
-      named('text', str('World')),
-      named('size', num(14)),
-      named('font', str('Arial')),
-      named('halign', str('center')),
-      named('valign', str('center')),
-    ])];
+    const ast: OpenSCADAst = [
+      call('text', [
+        named('text', str('World')),
+        named('size', num(14)),
+        named('font', str('Arial')),
+        named('halign', str('center')),
+        named('valign', str('center')),
+      ]),
+    ];
     const result = codeToVisual(ast);
     expect(result[0]?.type).toBe('text');
     const p = result[0]?.params as { text: string; size: number; font: string };
@@ -312,9 +359,13 @@ describe('codeToVisual', () => {
   });
 
   it('round-trip translate: position is preserved', () => {
-    const ast: OpenSCADAst = [call('translate', [pos(vec(5, 10, 15))], [
-      call('sphere', [named('r', num(10)), named('$fn', num(32))]),
-    ])];
+    const ast: OpenSCADAst = [
+      call(
+        'translate',
+        [pos(vec(5, 10, 15))],
+        [call('sphere', [named('r', num(10)), named('$fn', num(32))])],
+      ),
+    ];
     const result = codeToVisual(ast);
     expect(result[0]?.type).toBe('sphere');
     expect(result[0]?.transform.position).toEqual({ x: 5, y: 10, z: 15 });
@@ -323,10 +374,16 @@ describe('codeToVisual', () => {
   });
 
   it('round-trip difference', () => {
-    const ast: OpenSCADAst = [call('difference', [], [
-      call('cube', [pos(vec(20, 20, 20)), named('center', bool(true))]),
-      call('sphere', [named('r', num(12)), named('$fn', num(32))]),
-    ])];
+    const ast: OpenSCADAst = [
+      call(
+        'difference',
+        [],
+        [
+          call('cube', [pos(vec(20, 20, 20)), named('center', bool(true))]),
+          call('sphere', [named('r', num(12)), named('$fn', num(32))]),
+        ],
+      ),
+    ];
     const result = codeToVisual(ast);
     expect(result[0]?.type).toBe('box');
     expect(result[0]?.operation).toBe('difference');
@@ -339,9 +396,13 @@ describe('codeToVisual', () => {
 
   it('color() wrapping a cube sets hex color on the object', () => {
     // color([0.624, 1.000, 0.000]) cube([20, 20, 20], center = true);
-    const ast: OpenSCADAst = [call('color', [pos(vec(0.624, 1.0, 0.0))], [
-      call('cube', [pos(vec(20, 20, 20)), named('center', bool(true))]),
-    ])];
+    const ast: OpenSCADAst = [
+      call(
+        'color',
+        [pos(vec(0.624, 1.0, 0.0))],
+        [call('cube', [pos(vec(20, 20, 20)), named('center', bool(true))])],
+      ),
+    ];
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);
     expect(result[0]?.type).toBe('box');
@@ -351,11 +412,17 @@ describe('codeToVisual', () => {
 
   it('color() preserves child transforms', () => {
     const ast: OpenSCADAst = [
-      call('color', [pos(vec(1, 0, 0))], [
-        call('translate', [pos(vec(5, 0, 0))], [
-          call('sphere', [named('r', num(8)), named('$fn', num(32))]),
-        ]),
-      ]),
+      call(
+        'color',
+        [pos(vec(1, 0, 0))],
+        [
+          call(
+            'translate',
+            [pos(vec(5, 0, 0))],
+            [call('sphere', [named('r', num(8)), named('$fn', num(32))])],
+          ),
+        ],
+      ),
     ];
     const result = codeToVisual(ast);
     expect(result).toHaveLength(1);

@@ -113,7 +113,15 @@ function makeGeometry(obj: SceneObject): THREE.BufferGeometry {
     }
     case 'half-sphere': {
       const p = obj.params as PrimitiveParams['half-sphere'];
-      return new THREE.SphereGeometry(p.radius, p.fn, Math.ceil(p.fn / 2), 0, Math.PI * 2, 0, Math.PI / 2);
+      return new THREE.SphereGeometry(
+        p.radius,
+        p.fn,
+        Math.ceil(p.fn / 2),
+        0,
+        Math.PI * 2,
+        0,
+        Math.PI / 2,
+      );
     }
     case 'ring': {
       const p = obj.params as PrimitiveParams['ring'];
@@ -164,7 +172,11 @@ function disposeGridHelper(grid: THREE.GridHelper): void {
   else mat.dispose();
 }
 
-interface RulerPoint { x: number; y: number; z: number }
+interface RulerPoint {
+  x: number;
+  y: number;
+  z: number;
+}
 
 export function ThreeViewport() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -175,11 +187,17 @@ export function ThreeViewport() {
   const { mesh, error, isRendering } = useRenderStore();
   const { viewportMode, activeMode, gridSettings, theme, setViewportMode } = useUIStore();
   const { scene: sceneModel } = useSceneStore();
+  // Object meshes are editing previews, not evaluated boolean geometry. Code
+  // and graph modes must also show the full source, including unparsed parts.
+  const useRenderedMesh =
+    activeMode !== 'visual' ||
+    sceneModel.objects.length === 0 ||
+    sceneModel.objects.some((obj) => obj.children.length > 0);
 
   // ── Ruler state ──────────────────────────────────────────────────────────
-  const [rulerActive, setRulerActive]  = useState(false);
-  const [rulerA, setRulerA]           = useState<RulerPoint | null>(null);
-  const [rulerB, setRulerB]           = useState<RulerPoint | null>(null);
+  const [rulerActive, setRulerActive] = useState(false);
+  const [rulerA, setRulerA] = useState<RulerPoint | null>(null);
+  const [rulerB, setRulerB] = useState<RulerPoint | null>(null);
 
   // ── Initialize Three.js scene ────────────────────────────────────────────
   useEffect(() => {
@@ -373,8 +391,8 @@ export function ThreeViewport() {
     }
     refs.sceneMeshes.clear();
 
-    // Always show colored Three.js meshes when there are scene objects.
-    // WASM mesh is the fallback for code with no parseable objects (e.g. complex custom code).
+    // Keep object proxies for visual selection and transforms even when the
+    // evaluated mesh is displayed. The visibility effect hides their surfaces.
     if (sceneModel.objects.length === 0) return;
 
     const selectedIds = new Set(sceneModel.selected);
@@ -388,6 +406,7 @@ export function ThreeViewport() {
       isChild: boolean,
       parentPos?: { x: number; y: number; z: number },
       parentColor?: string,
+      rootId = obj.id,
     ): void {
       const geo = makeGeometry(obj);
       const isSelected = selectedIds.has(obj.id) && !isChild;
@@ -402,9 +421,8 @@ export function ThreeViewport() {
         : obj.transform.position;
 
       // Inherit parent color when child has the default (unset) color.
-      const effectiveColor = (obj.color === DEFAULT_COLOR && parentColor)
-        ? parentColor
-        : (obj.color ?? DEFAULT_COLOR);
+      const effectiveColor =
+        obj.color === DEFAULT_COLOR && parentColor ? parentColor : (obj.color ?? DEFAULT_COLOR);
 
       const material = new THREE.MeshPhongMaterial({
         color: new THREE.Color(effectiveColor),
@@ -418,7 +436,8 @@ export function ThreeViewport() {
 
       const m = new THREE.Mesh(geo, material);
       applyTransform(m, effectiveObj);
-      m.userData['sceneId'] = obj.id;
+      // Boolean operands select their editable top-level group.
+      m.userData['sceneId'] = rootId;
       safeRefs.scene.add(m);
       safeRefs.sceneMeshes.set(obj.id, m);
 
@@ -433,7 +452,7 @@ export function ThreeViewport() {
       }
 
       for (const child of obj.children) {
-        addMesh(child, true, absPos, effectiveColor);
+        addMesh(child, true, absPos, effectiveColor, rootId);
       }
     }
 
@@ -442,7 +461,7 @@ export function ThreeViewport() {
     }
   }, [sceneModel]);
 
-  // ── WASM mesh geometry (code/graph modes) ────────────────────────────────
+  // ── Evaluated geometry shared with STL/OBJ export ───────────────────────
   useEffect(() => {
     const refs = refsRef.current;
     if (!refs) return;
@@ -471,21 +490,19 @@ export function ThreeViewport() {
     });
 
     const obj = new THREE.Mesh(geometry, material);
-    const { activeMode: mode } = useUIStore.getState();
-    const { scene } = useSceneStore.getState();
-    obj.visible = !isRendering && mode === 'code' && scene.objects.length === 0;
+    obj.visible = false; // Updated by the presentation effect below.
     refs.scene.add(obj);
     refs.meshObject = obj;
   }, [mesh]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Toggle WASM mesh visibility by render status, mode, and scene content ─
-  // WASM mesh is the fallback: only visible in code mode when no scene objects
-  // are parseable (e.g. arbitrary/complex OpenSCAD that code-to-visual can't handle).
+  // Never draw the original operands over a boolean result, including an empty
+  // result. While rendering, show the progress overlay instead of false geometry.
   useEffect(() => {
-    const obj = refsRef.current?.meshObject;
-    if (!obj) return;
-    obj.visible = !isRendering && activeMode === 'code' && sceneModel.objects.length === 0;
-  }, [isRendering, activeMode, sceneModel.objects.length]);
+    const refs = refsRef.current;
+    if (!refs) return;
+    for (const obj of refs.sceneMeshes.values()) obj.visible = !useRenderedMesh;
+    if (refs.meshObject) refs.meshObject.visible = useRenderedMesh && !isRendering;
+  }, [mesh, isRendering, useRenderedMesh, sceneModel]);
 
   // ── Toggle wireframe on WASM mesh without rebuilding geometry ────────────
   useEffect(() => {
@@ -539,30 +556,33 @@ export function ThreeViewport() {
   }, []);
 
   // ── Ruler click handler ──────────────────────────────────────────────────
-  const onRulerClick = useCallback((e: React.MouseEvent) => {
-    if (!rulerActive) return;
-    const refs = refsRef.current;
-    if (!refs) return;
+  const onRulerClick = useCallback(
+    (e: React.MouseEvent) => {
+      if (!rulerActive) return;
+      const refs = refsRef.current;
+      if (!refs) return;
 
-    const rect = refs.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE.Vector2(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      -((e.clientY - rect.top) / rect.height) * 2 + 1,
-    );
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(ndc, refs.camera);
-    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-    const hit = new THREE.Vector3();
-    if (!raycaster.ray.intersectPlane(plane, hit)) return;
-    const pt = { x: hit.x, y: hit.y, z: hit.z };
+      const rect = refs.renderer.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(ndc, refs.camera);
+      const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+      const hit = new THREE.Vector3();
+      if (!raycaster.ray.intersectPlane(plane, hit)) return;
+      const pt = { x: hit.x, y: hit.y, z: hit.z };
 
-    if (!rulerA) {
-      setRulerA(pt);
-      setRulerB(null);
-    } else {
-      setRulerB(pt);
-    }
-  }, [rulerActive, rulerA]);
+      if (!rulerA) {
+        setRulerA(pt);
+        setRulerB(null);
+      } else {
+        setRulerB(pt);
+      }
+    },
+    [rulerActive, rulerA],
+  );
 
   function rulerDist(): number | null {
     if (!rulerA || !rulerB) return null;
@@ -578,6 +598,9 @@ export function ThreeViewport() {
   return (
     <div
       ref={containerRef}
+      data-testid="three-viewport"
+      data-geometry-source={useRenderedMesh ? 'rendered' : 'objects'}
+      aria-busy={isRendering}
       className={`relative h-full w-full${rulerActive ? ' cursor-crosshair' : ''}`}
       onDragOver={onDragOver}
       onDrop={onDrop}
@@ -589,10 +612,7 @@ export function ThreeViewport() {
       <TransformGizmo sceneRefs={refsRef as React.RefObject<GizmoSceneRefs | null>} />
 
       {/* Orientation cube + zoom/home/fit buttons */}
-      <ViewportControls
-        sceneRefs={refsRef as React.RefObject<GizmoSceneRefs | null>}
-        sceneMeshes={sceneMeshesRef}
-      />
+      <ViewportControls sceneRefs={refsRef} sceneMeshes={sceneMeshesRef} />
 
       {showWaiting && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-gray-500">
@@ -607,7 +627,10 @@ export function ThreeViewport() {
       )}
 
       {error && (
-        <div className="pointer-events-none absolute left-0 right-0 top-0 bg-red-900/80 px-3 py-2 text-xs text-red-200">
+        <div
+          role="alert"
+          className="pointer-events-none absolute left-0 right-0 top-0 bg-red-900/80 px-3 py-2 text-xs text-red-200"
+        >
           {error}
         </div>
       )}
@@ -619,13 +642,18 @@ export function ThreeViewport() {
             ? 'Click point A'
             : !rulerB
               ? `A set — click point B`
-              : `Distance: ${dist?.toFixed(2)} units`
-          }
+              : `Distance: ${dist?.toFixed(2)} units`}
           {rulerB && (
             <button
               className="pointer-events-auto ml-2 rounded bg-yellow-700/60 px-1.5 py-0.5 hover:bg-yellow-600/80"
-              onClick={(e) => { e.stopPropagation(); setRulerA(null); setRulerB(null); }}
-            >Reset</button>
+              onClick={(e) => {
+                e.stopPropagation();
+                setRulerA(null);
+                setRulerB(null);
+              }}
+            >
+              Reset
+            </button>
           )}
         </div>
       )}

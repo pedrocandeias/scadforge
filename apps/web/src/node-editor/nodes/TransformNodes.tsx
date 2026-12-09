@@ -4,9 +4,9 @@ import { NODE_DEFS } from '../nodeDefs';
 import { useSetNodeData } from '../NodeDataContext';
 
 export type TranslateNodeData = { x: number; y: number; z: number };
-export type RotateNodeData    = { x: number; y: number; z: number };
-export type ScaleNodeData     = { x: number; y: number; z: number };
-export type ColorNodeData     = { r: number; g: number; b: number };
+export type RotateNodeData = { x: number; y: number; z: number };
+export type ScaleNodeData = { x: number; y: number; z: number };
+export type ColorNodeData = { r: number; g: number; b: number };
 
 function TransformNode({ id, data, type }: NodeProps<Node<Record<string, unknown>>>) {
   const def = NODE_DEFS[type ?? ''];
@@ -25,14 +25,16 @@ function TransformNode({ id, data, type }: NodeProps<Node<Record<string, unknown
 
 function toHex(r: number, g: number, b: number): string {
   const ch = (v: number) =>
-    Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
+    Math.max(0, Math.min(255, Math.round(v * 255)))
+      .toString(16)
+      .padStart(2, '0');
   return `#${ch(r)}${ch(g)}${ch(b)}`;
 }
 
 export function ColorNode({ id, data }: NodeProps<Node<Record<string, unknown>>>) {
+  const setNodeData = useSetNodeData();
   const def = NODE_DEFS['color'];
   if (!def) return null;
-  const setNodeData = useSetNodeData();
 
   const r = (data['r'] as number) ?? 1;
   const g = (data['g'] as number) ?? 1;

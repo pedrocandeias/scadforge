@@ -1,29 +1,14 @@
 import { test, expect } from '@playwright/test';
+import { writeCode, expectRendered } from './helpers';
 
-test.describe('Code Editor', () => {
-  test.skip('type cube(20); and see a cube in the viewport', async ({ page }) => {
-    await page.goto('/');
-    await page.click('[data-testid="mode-code"]');
-    await page.locator('.monaco-editor').click();
-    await page.keyboard.type('cube(20);');
-    await page.waitForTimeout(600);
-    await expect(page.locator('canvas')).toBeVisible();
+test('code renders and recovers after an OpenSCAD syntax error', async ({ page }) => {
+  await page.goto('/');
+  await writeCode(page, 'cube(20);');
+  await expectRendered(page);
+  await writeCode(page, 'cube(((broken');
+  await expect(page.getByTestId('three-viewport').getByRole('alert')).toBeVisible({
+    timeout: 45_000,
   });
-
-  test.skip('syntax error shows red underline', async ({ page }) => {
-    await page.goto('/');
-    await page.click('[data-testid="mode-code"]');
-    await page.locator('.monaco-editor').click();
-    await page.keyboard.type('cube(((broken');
-    await page.waitForTimeout(600);
-    await expect(page.locator('.monaco-editor .squiggly-error')).toBeVisible();
-  });
-
-  test.skip('autocomplete suggests sphere when typing sph', async ({ page }) => {
-    await page.goto('/');
-    await page.click('[data-testid="mode-code"]');
-    await page.locator('.monaco-editor').click();
-    await page.keyboard.type('sph');
-    await expect(page.locator('.monaco-editor .suggest-widget')).toBeVisible();
-  });
+  await writeCode(page, 'sphere(8);');
+  await expectRendered(page);
 });

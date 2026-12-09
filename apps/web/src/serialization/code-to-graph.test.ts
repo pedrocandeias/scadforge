@@ -5,17 +5,20 @@ import type { OpenSCADAst, OpenSCADNode, OpenSCADArg, OpenSCADExpr } from '@open
 
 // ── AST builder helpers ────────────────────────────────────────────────────
 
-const num  = (value: number): OpenSCADExpr  => ({ kind: 'number', value });
-const neg  = (value: number): OpenSCADExpr  => ({ kind: 'unary-op', op: '-', operand: num(value) });
-const vec3 = (x: number, y: number, z: number): OpenSCADExpr =>
-  ({ kind: 'vector', elements: [num(x), num(y), num(z)] });
+const num = (value: number): OpenSCADExpr => ({ kind: 'number', value });
+const neg = (value: number): OpenSCADExpr => ({ kind: 'unary-op', op: '-', operand: num(value) });
+const vec3 = (x: number, y: number, z: number): OpenSCADExpr => ({
+  kind: 'vector',
+  elements: [num(x), num(y), num(z)],
+});
 const named = (name: string, value: OpenSCADExpr): OpenSCADArg => ({ name, value });
-const pos   = (value: OpenSCADExpr): OpenSCADArg => ({ value });
-const call  = (
-  name: string,
-  args: OpenSCADArg[],
-  children: OpenSCADNode[] = [],
-): OpenSCADNode => ({ kind: 'module-call', name, args, children });
+const pos = (value: OpenSCADExpr): OpenSCADArg => ({ value });
+const call = (name: string, args: OpenSCADArg[], children: OpenSCADNode[] = []): OpenSCADNode => ({
+  kind: 'module-call',
+  name,
+  args,
+  children,
+});
 
 // ── Null / empty AST ──────────────────────────────────────────────────────
 
@@ -112,9 +115,9 @@ describe('codeToGraph — cube([20, 20, 20])', () => {
 
 describe('codeToGraph — cylinder', () => {
   it('parses h, r, $fn', () => {
-    const ast: OpenSCADAst = [call('cylinder', [
-      named('h', num(20)), named('r', num(10)), named('$fn', num(32)),
-    ])];
+    const ast: OpenSCADAst = [
+      call('cylinder', [named('h', num(20)), named('r', num(10)), named('$fn', num(32))]),
+    ];
     const g = codeToGraph(ast);
     expect(g.nodes[0]).toMatchObject({ type: 'cylinder', data: { h: 20, r: 10, fn: 32 } });
   });
@@ -124,10 +127,11 @@ describe('codeToGraph — cylinder', () => {
 
 describe('codeToGraph — difference() { cube; sphere }', () => {
   const ast: OpenSCADAst = [
-    call('difference', [], [
-      call('cube',   [pos(vec3(20, 20, 20))]),
-      call('sphere', [named('r', num(10))]),
-    ]),
+    call(
+      'difference',
+      [],
+      [call('cube', [pos(vec3(20, 20, 20))]), call('sphere', [named('r', num(10))])],
+    ),
   ];
 
   it('creates 3 nodes (difference + cube + sphere)', () => {
@@ -136,7 +140,7 @@ describe('codeToGraph — difference() { cube; sphere }', () => {
 
   it('difference node exists', () => {
     const g = codeToGraph(ast);
-    expect(g.nodes.some(n => n.type === 'difference')).toBe(true);
+    expect(g.nodes.some((n) => n.type === 'difference')).toBe(true);
   });
 
   it('creates 2 edges', () => {
@@ -145,35 +149,40 @@ describe('codeToGraph — difference() { cube; sphere }', () => {
 
   it('cube connects to difference:a', () => {
     const g = codeToGraph(ast);
-    const cubeNode  = g.nodes.find(n => n.type === 'cube');
-    const diffNode  = g.nodes.find(n => n.type === 'difference');
+    const cubeNode = g.nodes.find((n) => n.type === 'cube');
+    const diffNode = g.nodes.find((n) => n.type === 'difference');
     expect(cubeNode).toBeDefined();
     expect(diffNode).toBeDefined();
-    expect(g.edges.some(e =>
-      e.source === cubeNode!.id && e.target === diffNode!.id && e.targetHandle === 'a',
-    )).toBe(true);
+    expect(
+      g.edges.some(
+        (e) => e.source === cubeNode!.id && e.target === diffNode!.id && e.targetHandle === 'a',
+      ),
+    ).toBe(true);
   });
 
   it('sphere connects to difference:b', () => {
     const g = codeToGraph(ast);
-    const sphereNode = g.nodes.find(n => n.type === 'sphere');
-    const diffNode   = g.nodes.find(n => n.type === 'difference');
-    expect(g.edges.some(e =>
-      e.source === sphereNode!.id && e.target === diffNode!.id && e.targetHandle === 'b',
-    )).toBe(true);
+    const sphereNode = g.nodes.find((n) => n.type === 'sphere');
+    const diffNode = g.nodes.find((n) => n.type === 'difference');
+    expect(
+      g.edges.some(
+        (e) => e.source === sphereNode!.id && e.target === diffNode!.id && e.targetHandle === 'b',
+      ),
+    ).toBe(true);
   });
 });
 
 describe('codeToGraph — union() with two children', () => {
   const ast: OpenSCADAst = [
-    call('union', [], [
-      call('sphere', [named('r', num(5))]),
-      call('cube',   [pos(vec3(10, 10, 10))]),
-    ]),
+    call(
+      'union',
+      [],
+      [call('sphere', [named('r', num(5))]), call('cube', [pos(vec3(10, 10, 10))])],
+    ),
   ];
 
   it('creates union node', () => {
-    expect(codeToGraph(ast).nodes.some(n => n.type === 'union')).toBe(true);
+    expect(codeToGraph(ast).nodes.some((n) => n.type === 'union')).toBe(true);
   });
 
   it('creates 2 edges', () => {
@@ -183,14 +192,15 @@ describe('codeToGraph — union() with two children', () => {
 
 describe('codeToGraph — intersection()', () => {
   const ast: OpenSCADAst = [
-    call('intersection', [], [
-      call('sphere', [named('r', num(15))]),
-      call('cube',   [pos(vec3(20, 20, 20))]),
-    ]),
+    call(
+      'intersection',
+      [],
+      [call('sphere', [named('r', num(15))]), call('cube', [pos(vec3(20, 20, 20))])],
+    ),
   ];
 
   it('creates intersection node', () => {
-    expect(codeToGraph(ast).nodes.some(n => n.type === 'intersection')).toBe(true);
+    expect(codeToGraph(ast).nodes.some((n) => n.type === 'intersection')).toBe(true);
   });
 });
 
@@ -198,21 +208,19 @@ describe('codeToGraph — intersection()', () => {
 
 describe('codeToGraph — translate([10, 0, 0]) sphere(r=5)', () => {
   const ast: OpenSCADAst = [
-    call('translate', [pos(vec3(10, 0, 0))], [
-      call('sphere', [named('r', num(5))]),
-    ]),
+    call('translate', [pos(vec3(10, 0, 0))], [call('sphere', [named('r', num(5))])]),
   ];
 
   it('creates translate node with x=10, y=0, z=0', () => {
     const g = codeToGraph(ast);
-    const t = g.nodes.find(n => n.type === 'translate');
+    const t = g.nodes.find((n) => n.type === 'translate');
     expect(t).toBeDefined();
     expect(t!.data).toMatchObject({ x: 10, y: 0, z: 0 });
   });
 
   it('creates sphere node with r=5', () => {
     const g = codeToGraph(ast);
-    const s = g.nodes.find(n => n.type === 'sphere');
+    const s = g.nodes.find((n) => n.type === 'sphere');
     expect(s?.data['r']).toBe(5);
   });
 
@@ -222,13 +230,13 @@ describe('codeToGraph — translate([10, 0, 0]) sphere(r=5)', () => {
 
   it('creates edge sphere:out → translate:geom', () => {
     const g = codeToGraph(ast);
-    const s = g.nodes.find(n => n.type === 'sphere')!;
-    const t = g.nodes.find(n => n.type === 'translate')!;
+    const s = g.nodes.find((n) => n.type === 'sphere')!;
+    const t = g.nodes.find((n) => n.type === 'translate')!;
     expect(g.edges).toHaveLength(1);
     expect(g.edges[0]).toMatchObject({
-      source:       s.id,
+      source: s.id,
       sourceHandle: 'out',
-      target:       t.id,
+      target: t.id,
       targetHandle: 'geom',
     });
   });
@@ -237,12 +245,14 @@ describe('codeToGraph — translate([10, 0, 0]) sphere(r=5)', () => {
 describe('codeToGraph — rotate', () => {
   it('creates rotate node with correct axes', () => {
     const ast: OpenSCADAst = [
-      call('rotate', [pos(vec3(90, 0, 0))], [
-        call('cylinder', [named('h', num(10)), named('r', num(5))]),
-      ]),
+      call(
+        'rotate',
+        [pos(vec3(90, 0, 0))],
+        [call('cylinder', [named('h', num(10)), named('r', num(5))])],
+      ),
     ];
     const g = codeToGraph(ast);
-    const r = g.nodes.find(n => n.type === 'rotate');
+    const r = g.nodes.find((n) => n.type === 'rotate');
     expect(r?.data).toMatchObject({ x: 90, y: 0, z: 0 });
   });
 });
@@ -253,7 +263,7 @@ describe('codeToGraph — scale', () => {
       call('scale', [pos(vec3(2, 1, 1))], [call('sphere', [named('r', num(10))])]),
     ];
     const g = codeToGraph(ast);
-    expect(g.nodes.find(n => n.type === 'scale')?.data).toMatchObject({ x: 2, y: 1, z: 1 });
+    expect(g.nodes.find((n) => n.type === 'scale')?.data).toMatchObject({ x: 2, y: 1, z: 1 });
   });
 });
 
@@ -276,11 +286,13 @@ describe('codeToGraph — unknown module → code-block', () => {
   });
 
   it('does not throw on non-module-call kinds', () => {
-    const ast: OpenSCADAst = [{
-      kind: 'variable',
-      name: 'x',
-      value: { kind: 'number', value: 5 },
-    }];
+    const ast: OpenSCADAst = [
+      {
+        kind: 'variable',
+        name: 'x',
+        value: { kind: 'number', value: 5 },
+      },
+    ];
     expect(() => codeToGraph(ast)).not.toThrow();
   });
 });
@@ -290,12 +302,14 @@ describe('codeToGraph — unknown module → code-block', () => {
 describe('codeToGraph — negative vector values', () => {
   it('handles negative translate values (unary-op minus)', () => {
     const ast: OpenSCADAst = [
-      call('translate', [pos({ kind: 'vector', elements: [neg(5), num(0), num(0)] })], [
-        call('sphere', [named('r', num(5))]),
-      ]),
+      call(
+        'translate',
+        [pos({ kind: 'vector', elements: [neg(5), num(0), num(0)] })],
+        [call('sphere', [named('r', num(5))])],
+      ),
     ];
     const g = codeToGraph(ast);
-    const t = g.nodes.find(n => n.type === 'translate');
+    const t = g.nodes.find((n) => n.type === 'translate');
     expect(t?.data['x']).toBe(-5);
   });
 });
@@ -305,7 +319,7 @@ describe('codeToGraph — negative vector values', () => {
 describe('codeToGraph — multiple top-level nodes', () => {
   const ast: OpenSCADAst = [
     call('sphere', [named('r', num(5))]),
-    call('cube',   [pos(vec3(10, 10, 10))]),
+    call('cube', [pos(vec3(10, 10, 10))]),
   ];
 
   it('creates 2 nodes', () => {
@@ -318,7 +332,7 @@ describe('codeToGraph — multiple top-level nodes', () => {
 
   it('nodes have distinct ids', () => {
     const g = codeToGraph(ast);
-    const ids = g.nodes.map(n => n.id);
+    const ids = g.nodes.map((n) => n.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
@@ -327,12 +341,17 @@ describe('codeToGraph — multiple top-level nodes', () => {
 
 describe('codeToGraph — deeply nested: translate → difference → sphere + cube', () => {
   const ast: OpenSCADAst = [
-    call('translate', [pos(vec3(5, 0, 0))], [
-      call('difference', [], [
-        call('sphere', [named('r', num(10))]),
-        call('cube',   [pos(vec3(20, 20, 20))]),
-      ]),
-    ]),
+    call(
+      'translate',
+      [pos(vec3(5, 0, 0))],
+      [
+        call(
+          'difference',
+          [],
+          [call('sphere', [named('r', num(10))]), call('cube', [pos(vec3(20, 20, 20))])],
+        ),
+      ],
+    ),
   ];
 
   it('creates 4 nodes', () => {
@@ -345,7 +364,7 @@ describe('codeToGraph — deeply nested: translate → difference → sphere + c
 
   it('has all node types', () => {
     const g = codeToGraph(ast);
-    const types = g.nodes.map(n => n.type);
+    const types = g.nodes.map((n) => n.type);
     expect(types).toContain('translate');
     expect(types).toContain('difference');
     expect(types).toContain('sphere');
@@ -359,20 +378,21 @@ describe('round-trip: codeToGraph → graphToCode', () => {
   it('sphere r=10 → graph → code contains sphere with radius 10', () => {
     const ast: OpenSCADAst = [call('sphere', [named('r', num(10))])];
     const graph = codeToGraph(ast);
-    const code  = graphToCode(graph);
+    const code = graphToCode(graph);
     expect(code).toContain('sphere');
     expect(code).toContain('10');
   });
 
   it('difference(sphere, cube) → graph → code contains all three constructs', () => {
     const ast: OpenSCADAst = [
-      call('difference', [], [
-        call('sphere', [named('r', num(8))]),
-        call('cube',   [pos(vec3(15, 15, 15))]),
-      ]),
+      call(
+        'difference',
+        [],
+        [call('sphere', [named('r', num(8))]), call('cube', [pos(vec3(15, 15, 15))])],
+      ),
     ];
     const graph = codeToGraph(ast);
-    const code  = graphToCode(graph);
+    const code = graphToCode(graph);
     expect(code).toContain('difference()');
     expect(code).toContain('sphere');
     expect(code).toContain('cube');
@@ -380,12 +400,10 @@ describe('round-trip: codeToGraph → graphToCode', () => {
 
   it('translate → sphere → graph → code contains translate and sphere', () => {
     const ast: OpenSCADAst = [
-      call('translate', [pos(vec3(10, 0, 0))], [
-        call('sphere', [named('r', num(5))]),
-      ]),
+      call('translate', [pos(vec3(10, 0, 0))], [call('sphere', [named('r', num(5))])]),
     ];
     const graph = codeToGraph(ast);
-    const code  = graphToCode(graph);
+    const code = graphToCode(graph);
     expect(code).toContain('translate');
     expect(code).toContain('sphere');
   });
@@ -396,12 +414,10 @@ describe('round-trip: codeToGraph → graphToCode', () => {
 describe('codeToGraph — color node', () => {
   it('creates a color node with r,g,b from vector arg', () => {
     const ast: OpenSCADAst = [
-      call('color', [pos(vec3(0.624, 1.0, 0.0))], [
-        call('cube', [pos(vec3(20, 20, 20))]),
-      ]),
+      call('color', [pos(vec3(0.624, 1.0, 0.0))], [call('cube', [pos(vec3(20, 20, 20))])]),
     ];
     const g = codeToGraph(ast);
-    const colorNode = g.nodes.find(n => n.type === 'color');
+    const colorNode = g.nodes.find((n) => n.type === 'color');
     expect(colorNode).toBeDefined();
     expect(colorNode?.data['r']).toBeCloseTo(0.624);
     expect(colorNode?.data['g']).toBe(1);
@@ -410,23 +426,19 @@ describe('codeToGraph — color node', () => {
 
   it('connects cube to color node geom input', () => {
     const ast: OpenSCADAst = [
-      call('color', [pos(vec3(1, 0, 0))], [
-        call('cube', [pos(vec3(10, 10, 10))]),
-      ]),
+      call('color', [pos(vec3(1, 0, 0))], [call('cube', [pos(vec3(10, 10, 10))])]),
     ];
     const g = codeToGraph(ast);
-    const colorNode = g.nodes.find(n => n.type === 'color');
-    const edge = g.edges.find(e => e.target === colorNode?.id && e.targetHandle === 'geom');
+    const colorNode = g.nodes.find((n) => n.type === 'color');
+    const edge = g.edges.find((e) => e.target === colorNode?.id && e.targetHandle === 'geom');
     expect(edge).toBeDefined();
-    const cubeNode = g.nodes.find(n => n.id === edge?.source);
+    const cubeNode = g.nodes.find((n) => n.id === edge?.source);
     expect(cubeNode?.type).toBe('cube');
   });
 
   it('round-trip: color(cube) → graph → code preserves color and geometry', () => {
     const ast: OpenSCADAst = [
-      call('color', [pos(vec3(1, 0.5, 0))], [
-        call('sphere', [named('r', num(8))]),
-      ]),
+      call('color', [pos(vec3(1, 0.5, 0))], [call('sphere', [named('r', num(8))])]),
     ];
     const graph = codeToGraph(ast);
     const code = graphToCode(graph);
@@ -441,7 +453,12 @@ describe('codeToGraph — color node', () => {
 describe('codeToGraph — cone detection', () => {
   it('cylinder with r1/r2 → cone node', () => {
     const ast: OpenSCADAst = [
-      call('cylinder', [named('h', num(20)), named('r1', num(10)), named('r2', num(0)), named('$fn', num(32))]),
+      call('cylinder', [
+        named('h', num(20)),
+        named('r1', num(10)),
+        named('r2', num(0)),
+        named('$fn', num(32)),
+      ]),
     ];
     const g = codeToGraph(ast);
     expect(g.nodes[0]?.type).toBe('cone');
@@ -449,9 +466,7 @@ describe('codeToGraph — cone detection', () => {
   });
 
   it('cylinder with only r → cylinder node (not cone)', () => {
-    const ast: OpenSCADAst = [
-      call('cylinder', [named('h', num(20)), named('r', num(10))]),
-    ];
+    const ast: OpenSCADAst = [call('cylinder', [named('h', num(20)), named('r', num(10))])];
     const g = codeToGraph(ast);
     expect(g.nodes[0]?.type).toBe('cylinder');
   });
@@ -460,11 +475,17 @@ describe('codeToGraph — cone detection', () => {
 describe('codeToGraph — torus detection (rotate_extrude → translate → circle)', () => {
   it('creates torus node with R and r', () => {
     const ast: OpenSCADAst = [
-      call('rotate_extrude', [named('$fn', num(32))], [
-        call('translate', [pos(vec3(15, 0, 0))], [
-          call('circle', [pos(num(5)), named('$fn', num(32))]),
-        ]),
-      ]),
+      call(
+        'rotate_extrude',
+        [named('$fn', num(32))],
+        [
+          call(
+            'translate',
+            [pos(vec3(15, 0, 0))],
+            [call('circle', [pos(num(5)), named('$fn', num(32))])],
+          ),
+        ],
+      ),
     ];
     const g = codeToGraph(ast);
     expect(g.nodes[0]?.type).toBe('torus');
@@ -473,11 +494,17 @@ describe('codeToGraph — torus detection (rotate_extrude → translate → circ
 
   it('round-trip: torus → graph → code contains rotate_extrude', () => {
     const ast: OpenSCADAst = [
-      call('rotate_extrude', [named('$fn', num(32))], [
-        call('translate', [pos(vec3(15, 0, 0))], [
-          call('circle', [pos(num(5)), named('$fn', num(32))]),
-        ]),
-      ]),
+      call(
+        'rotate_extrude',
+        [named('$fn', num(32))],
+        [
+          call(
+            'translate',
+            [pos(vec3(15, 0, 0))],
+            [call('circle', [pos(num(5)), named('$fn', num(32))])],
+          ),
+        ],
+      ),
     ];
     const graph = codeToGraph(ast);
     const code = graphToCode(graph);
@@ -490,10 +517,14 @@ describe('codeToGraph — torus detection (rotate_extrude → translate → circ
 describe('codeToGraph — tube detection (difference of two cylinders)', () => {
   it('creates tube node from difference(cylinder, cylinder)', () => {
     const ast: OpenSCADAst = [
-      call('difference', [], [
-        call('cylinder', [named('h', num(30)), named('r', num(10)), named('$fn', num(32))]),
-        call('cylinder', [named('h', num(30)), named('r', num(7)),  named('$fn', num(32))]),
-      ]),
+      call(
+        'difference',
+        [],
+        [
+          call('cylinder', [named('h', num(30)), named('r', num(10)), named('$fn', num(32))]),
+          call('cylinder', [named('h', num(30)), named('r', num(7)), named('$fn', num(32))]),
+        ],
+      ),
     ];
     const g = codeToGraph(ast);
     expect(g.nodes[0]?.type).toBe('tube');
@@ -502,22 +533,30 @@ describe('codeToGraph — tube detection (difference of two cylinders)', () => {
 
   it('difference of cylinder and sphere → difference node, not tube', () => {
     const ast: OpenSCADAst = [
-      call('difference', [], [
-        call('cylinder', [named('h', num(20)), named('r', num(10))]),
-        call('sphere',   [named('r', num(5))]),
-      ]),
+      call(
+        'difference',
+        [],
+        [
+          call('cylinder', [named('h', num(20)), named('r', num(10))]),
+          call('sphere', [named('r', num(5))]),
+        ],
+      ),
     ];
     const g = codeToGraph(ast);
-    expect(g.nodes.some(n => n.type === 'difference')).toBe(true);
-    expect(g.nodes.some(n => n.type === 'tube')).toBe(false);
+    expect(g.nodes.some((n) => n.type === 'difference')).toBe(true);
+    expect(g.nodes.some((n) => n.type === 'tube')).toBe(false);
   });
 
   it('round-trip: tube → graph → code contains difference and cylinder', () => {
     const ast: OpenSCADAst = [
-      call('difference', [], [
-        call('cylinder', [named('h', num(30)), named('r', num(10)), named('$fn', num(32))]),
-        call('cylinder', [named('h', num(30)), named('r', num(7)),  named('$fn', num(32))]),
-      ]),
+      call(
+        'difference',
+        [],
+        [
+          call('cylinder', [named('h', num(30)), named('r', num(10)), named('$fn', num(32))]),
+          call('cylinder', [named('h', num(30)), named('r', num(7)), named('$fn', num(32))]),
+        ],
+      ),
     ];
     const graph = codeToGraph(ast);
     const code = graphToCode(graph);
@@ -529,10 +568,14 @@ describe('codeToGraph — tube detection (difference of two cylinders)', () => {
 describe('codeToGraph — rounded-box detection (minkowski of cube + sphere)', () => {
   it('creates rounded-box node from minkowski(cube, sphere)', () => {
     const ast: OpenSCADAst = [
-      call('minkowski', [], [
-        call('cube',   [pos(vec3(14, 14, 14)), named('center', { kind: 'boolean', value: true })]),
-        call('sphere', [named('r', num(3)), named('$fn', num(16))]),
-      ]),
+      call(
+        'minkowski',
+        [],
+        [
+          call('cube', [pos(vec3(14, 14, 14)), named('center', { kind: 'boolean', value: true })]),
+          call('sphere', [named('r', num(3)), named('$fn', num(16))]),
+        ],
+      ),
     ];
     const g = codeToGraph(ast);
     expect(g.nodes[0]?.type).toBe('rounded-box');
@@ -541,10 +584,14 @@ describe('codeToGraph — rounded-box detection (minkowski of cube + sphere)', (
 
   it('round-trip: rounded-box → graph → code contains minkowski', () => {
     const ast: OpenSCADAst = [
-      call('minkowski', [], [
-        call('cube',   [pos(vec3(14, 14, 14)), named('center', { kind: 'boolean', value: true })]),
-        call('sphere', [named('r', num(3)), named('$fn', num(16))]),
-      ]),
+      call(
+        'minkowski',
+        [],
+        [
+          call('cube', [pos(vec3(14, 14, 14)), named('center', { kind: 'boolean', value: true })]),
+          call('sphere', [named('r', num(3)), named('$fn', num(16))]),
+        ],
+      ),
     ];
     const graph = codeToGraph(ast);
     const code = graphToCode(graph);
@@ -556,9 +603,11 @@ describe('codeToGraph — rounded-box detection (minkowski of cube + sphere)', (
 describe('codeToGraph — pyramid detection (linear_extrude scale=0, circle)', () => {
   it('creates pyramid node', () => {
     const ast: OpenSCADAst = [
-      call('linear_extrude', [named('height', num(20)), named('scale', num(0))], [
-        call('circle', [named('r', num(10)), named('$fn', num(4))]),
-      ]),
+      call(
+        'linear_extrude',
+        [named('height', num(20)), named('scale', num(0))],
+        [call('circle', [named('r', num(10)), named('$fn', num(4))])],
+      ),
     ];
     const g = codeToGraph(ast);
     expect(g.nodes[0]?.type).toBe('pyramid');
@@ -567,9 +616,11 @@ describe('codeToGraph — pyramid detection (linear_extrude scale=0, circle)', (
 
   it('round-trip: pyramid → graph → code contains linear_extrude scale=0', () => {
     const ast: OpenSCADAst = [
-      call('linear_extrude', [named('height', num(20)), named('scale', num(0))], [
-        call('circle', [named('r', num(10)), named('$fn', num(4))]),
-      ]),
+      call(
+        'linear_extrude',
+        [named('height', num(20)), named('scale', num(0))],
+        [call('circle', [named('r', num(10)), named('$fn', num(4))])],
+      ),
     ];
     const graph = codeToGraph(ast);
     const code = graphToCode(graph);
@@ -582,9 +633,11 @@ describe('codeToGraph — pyramid detection (linear_extrude scale=0, circle)', (
 describe('codeToGraph — polygon detection (linear_extrude, circle, no scale)', () => {
   it('creates polygon node from linear_extrude(circle) without scale=0', () => {
     const ast: OpenSCADAst = [
-      call('linear_extrude', [named('height', num(5))], [
-        call('circle', [named('r', num(10)), named('$fn', num(6))]),
-      ]),
+      call(
+        'linear_extrude',
+        [named('height', num(5))],
+        [call('circle', [named('r', num(10)), named('$fn', num(6))])],
+      ),
     ];
     const g = codeToGraph(ast);
     expect(g.nodes[0]?.type).toBe('polygon');
@@ -594,16 +647,20 @@ describe('codeToGraph — polygon detection (linear_extrude, circle, no scale)',
 
 describe('codeToGraph — wedge detection (linear_extrude, polygon with 3 points starting [0,0])', () => {
   it('creates wedge node from linear_extrude(polygon([[0,0],[w,0],[0,h]]))', () => {
-    const vec2 = (x: number, y: number): OpenSCADExpr =>
-      ({ kind: 'vector', elements: [num(x), num(y)] });
+    const vec2 = (x: number, y: number): OpenSCADExpr => ({
+      kind: 'vector',
+      elements: [num(x), num(y)],
+    });
     const pointsList: OpenSCADExpr = {
       kind: 'vector',
       elements: [vec2(0, 0), vec2(20, 0), vec2(0, 20)],
     };
     const ast: OpenSCADAst = [
-      call('linear_extrude', [named('height', num(20))], [
-        call('polygon', [named('points', pointsList)]),
-      ]),
+      call(
+        'linear_extrude',
+        [named('height', num(20))],
+        [call('polygon', [named('points', pointsList)])],
+      ),
     ];
     const g = codeToGraph(ast);
     expect(g.nodes[0]?.type).toBe('wedge');
@@ -611,16 +668,16 @@ describe('codeToGraph — wedge detection (linear_extrude, polygon with 3 points
   });
 
   it('handles positional points arg', () => {
-    const vec2 = (x: number, y: number): OpenSCADExpr =>
-      ({ kind: 'vector', elements: [num(x), num(y)] });
+    const vec2 = (x: number, y: number): OpenSCADExpr => ({
+      kind: 'vector',
+      elements: [num(x), num(y)],
+    });
     const pointsList: OpenSCADExpr = {
       kind: 'vector',
       elements: [vec2(0, 0), vec2(15, 0), vec2(0, 10)],
     };
     const ast: OpenSCADAst = [
-      call('linear_extrude', [named('height', num(25))], [
-        call('polygon', [pos(pointsList)]),
-      ]),
+      call('linear_extrude', [named('height', num(25))], [call('polygon', [pos(pointsList)])]),
     ];
     const g = codeToGraph(ast);
     expect(g.nodes[0]?.type).toBe('wedge');
@@ -631,12 +688,23 @@ describe('codeToGraph — wedge detection (linear_extrude, polygon with 3 points
 describe('codeToGraph — half-sphere detection (intersection sphere + translate(cube))', () => {
   it('creates half-sphere node from intersection(sphere, translate(cube))', () => {
     const ast: OpenSCADAst = [
-      call('intersection', [], [
-        call('sphere', [named('r', num(10)), named('$fn', num(32))]),
-        call('translate', [pos(vec3(0, 0, 0))], [
-          call('cube', [pos(vec3(20, 20, 10)), named('center', { kind: 'boolean', value: true })]),
-        ]),
-      ]),
+      call(
+        'intersection',
+        [],
+        [
+          call('sphere', [named('r', num(10)), named('$fn', num(32))]),
+          call(
+            'translate',
+            [pos(vec3(0, 0, 0))],
+            [
+              call('cube', [
+                pos(vec3(20, 20, 10)),
+                named('center', { kind: 'boolean', value: true }),
+              ]),
+            ],
+          ),
+        ],
+      ),
     ];
     const g = codeToGraph(ast);
     expect(g.nodes[0]?.type).toBe('half-sphere');
@@ -645,24 +713,36 @@ describe('codeToGraph — half-sphere detection (intersection sphere + translate
 
   it('bare intersection(sphere, cube) → intersection node, not half-sphere', () => {
     const ast: OpenSCADAst = [
-      call('intersection', [], [
-        call('sphere', [named('r', num(15))]),
-        call('cube',   [pos(vec3(20, 20, 20))]),
-      ]),
+      call(
+        'intersection',
+        [],
+        [call('sphere', [named('r', num(15))]), call('cube', [pos(vec3(20, 20, 20))])],
+      ),
     ];
     const g = codeToGraph(ast);
-    expect(g.nodes.some(n => n.type === 'intersection')).toBe(true);
-    expect(g.nodes.some(n => n.type === 'half-sphere')).toBe(false);
+    expect(g.nodes.some((n) => n.type === 'intersection')).toBe(true);
+    expect(g.nodes.some((n) => n.type === 'half-sphere')).toBe(false);
   });
 
   it('round-trip: half-sphere → graph → code contains intersection and sphere', () => {
     const ast: OpenSCADAst = [
-      call('intersection', [], [
-        call('sphere', [named('r', num(10)), named('$fn', num(32))]),
-        call('translate', [pos(vec3(0, 0, 0))], [
-          call('cube', [pos(vec3(20, 20, 10)), named('center', { kind: 'boolean', value: true })]),
-        ]),
-      ]),
+      call(
+        'intersection',
+        [],
+        [
+          call('sphere', [named('r', num(10)), named('$fn', num(32))]),
+          call(
+            'translate',
+            [pos(vec3(0, 0, 0))],
+            [
+              call('cube', [
+                pos(vec3(20, 20, 10)),
+                named('center', { kind: 'boolean', value: true }),
+              ]),
+            ],
+          ),
+        ],
+      ),
     ];
     const graph = codeToGraph(ast);
     const code = graphToCode(graph);
@@ -680,7 +760,7 @@ describe('round-trip: graphToCode → manual AST → codeToGraph', () => {
       viewport: { x: 0, y: 0, zoom: 1 },
       subGraphs: {},
     };
-    // graphToCode generates: sphere(r = 12, $fn = 32);
+    expect(graphToCode(graph)).toContain('sphere(r = 12, $fn = 32)');
     // Simulate what the AST parser would return for that source:
     const simulatedAst: OpenSCADAst = [
       call('sphere', [named('r', num(12)), named('$fn', num(32))]),

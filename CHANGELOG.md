@@ -1,3 +1,13 @@
+## [0.2.1] - 2026-12-09
+
+- fix: prevent out-of-range OpenSCAD diagnostic lines from crashing the code editor (apps/web/src/code-editor/CodeEditor.tsx)
+- fix: show evaluated boolean geometry in every editor mode and fit the camera to the displayed mesh (apps/web/src/viewport/ThreeViewport.tsx, apps/web/src/viewport/ViewportControls.tsx)
+- test: add mandatory local and CI checks, viewport regressions, real WASM boolean/export checks, and runnable editor smoke tests (package.json, .github/workflows/check.yml, apps/web/tests/e2e/, apps/web/src/viewport/ThreeViewport.test.tsx)
+- fix: resolve lint blockers including conditional hook ordering and clarify AI key transmission (apps/web/src/node-editor/nodes/TransformNodes.tsx, apps/web/src/ai/AISettingsModal.tsx)
+- chore: pin Node.js 24 and pnpm 9.15.9; bump the root and web package versions to 0.2.1 (.nvmrc, package.json, apps/web/package.json)
+- chore: ignore local agent/workspace files, environment files, logs and build caches; retain environment examples and the dependency lockfile (.gitignore)
+- docs: refresh architecture, implementation gotchas, testing instructions and completed follow-ups (ARCHITECTURE.md, IMPLEMENTATION_NOTES.md, TESTING.md, TODO.md, CONTRIBUTING.md, README.md, docs/dev-setup.md)
+
 ## [0.2.0] - 2026-03-14
 
 - feat: extract VisualToolbar to top of 3D viewport area, visible in visual mode only (apps/web/src/visual-editor/VisualToolbar.tsx)

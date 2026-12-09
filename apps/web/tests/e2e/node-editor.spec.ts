@@ -1,21 +1,16 @@
 import { test, expect } from '@playwright/test';
+import { expectRendered } from './helpers';
 
-test.describe('Node Editor', () => {
-  test.skip('add a sphere node, connect to output, viewport renders sphere', async ({ page }) => {
-    await page.goto('/');
-    await page.click('[data-testid="mode-graph"]');
-    await page.keyboard.press('Space');
-    await page.fill('[data-testid="node-search"]', 'sphere');
-    await page.press('[data-testid="node-search"]', 'Enter');
-    await expect(page.locator('[data-testid="node-sphere"]')).toBeVisible();
-  });
-
-  test.skip('connect a number node to sphere radius, change value, viewport updates', async ({
-    page,
-  }) => {
-    await page.goto('/');
-    await page.click('[data-testid="mode-graph"]');
-    // TODO: implement in Phase 3
-    await expect(page.locator('canvas')).toBeVisible();
-  });
+test('adding a graph node generates source and renders geometry', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('mode-graph').click();
+  await page.getByTestId('node-canvas').click();
+  await page.keyboard.press('Space');
+  const search = page.getByPlaceholder('Search nodes…');
+  await search.fill('sphere');
+  await search.press('Enter');
+  await expect(page.getByTestId('node-canvas')).toContainText('Sphere');
+  await page.getByTestId('mode-code').click();
+  await expect(page.getByTestId('code-editor')).toContainText('sphere(');
+  await expectRendered(page);
 });

@@ -1,278 +1,86 @@
-# TESTING.md — Testing Strategy for OpenSCAD Studio
+# Testing
 
-## Philosophy
-
-Tests are written **alongside** implementation — not before (TDD is impractical
-for UI-heavy work) and not after (they get forgotten). The rule is: **a task is
-not complete until its tests are written and passing**.
-
-Current test count: **192/192 passing** (as of Phase 5 completion).
-
----
-
-## Test Layers
-
-```
-┌─────────────────────────────────────────┐
-│  E2E Tests (Playwright)                 │  User-visible flows
-│  tests/e2e/                             │  Slow, few, high confidence
-├─────────────────────────────────────────┤
-│  Component Tests (Vitest + Testing Lib) │  React components in isolation
-│  src/**/*.test.tsx                      │  Medium speed
-├─────────────────────────────────────────┤
-│  Unit Tests (Vitest)                    │  Pure logic: serialization,
-│  src/**/*.test.ts                       │  stores, workers, exporters, AI
-└─────────────────────────────────────────┘
-```
-
-Focus testing effort bottom-up. The serialization layer and AI client are
-the most critical and easiest to unit test thoroughly. UI component tests
-are secondary. E2E tests cover the key user journeys.
-
----
-
-## Setup
+Run the complete gate after every implementation change:
 
 ```bash
-# Unit + component tests (Vitest)
-pnpm test              # run once
-pnpm test --watch      # watch mode
-pnpm test --coverage   # with coverage report
-
-# E2E tests (Playwright)
-pnpm test:e2e          # run headless
-pnpm test:e2e --headed # run with visible browser
-pnpm test:e2e --ui     # Playwright UI mode (best for debugging)
+nvm use
+pnpm install --frozen-lockfile
+pnpm --filter @openscad-studio/web exec playwright install chromium firefox
+pnpm check
 ```
 
----
+Use Node.js 24 from `.nvmrc` and pnpm 9.15.9 from `package.json`. Install the
+browsers once and again when the Playwright version changes. On a fresh Linux
+machine, `playwright install --with-deps chromium firefox` also installs system
+libraries. No AI keys or external model services are needed by these tests.
 
-## Unit Tests (Vitest)
+## Required gate
 
-### What to Test
+`pnpm check` stops at the first failing command:
 
-**Always test (high value):**
-- All serialization functions (`visual-to-code`, `code-to-visual`, `graph-to-code`, `code-to-graph`)
-- All Zustand store logic (state transitions, undo/redo)
-- Export writers (STL byte output, OBJ format)
-- Worker client message protocol (with mocked worker)
-- Command `execute()` and `undo()` for every command type
-- AI client: request formatting, SSE parsing, error handling (mock fetch)
-- `api-key-store.ts`: localStorage read/write, provider switching
-- `extractCodeBlock()`: all response formats the AI might return
+| Stage            | Command          | What it protects                                                                                 |
+| ---------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
+| Types            | `pnpm typecheck` | Workspace source, configurations and browser test types                                          |
+| Lint             | `pnpm lint`      | TypeScript, React conventions and hook ordering                                                  |
+| Unit/component   | `pnpm test`      | Parsing, serialization, stores, project files, worker messages, export and viewport presentation |
+| Production build | `pnpm build`     | TypeScript compilation, Vite integration and worker bundling                                     |
+| Browser          | `pnpm test:e2e`  | Real app flows in Chromium and Firefox using the OpenSCAD WASM worker                            |
 
-**Test if complex (medium value):**
-- React components with non-trivial conditional rendering
-- Custom hooks with side effects
-- The sync bridge / `syncOrigin` logic
+[The CI workflow](.github/workflows/check.yml) installs locked dependencies and
+browsers and runs this same gate on every push and pull request. Focused tests
+(`test.only`) fail CI. Failed browser runs retain screenshots, videos and traces;
+CI uploads those files and the HTML report as artifacts. The workflow takes effect
+once it is pushed. Repository branch protection can require its check separately.
 
-**Don't bother testing:**
-- Thin wrapper components with no logic
-- Tailwind CSS classes
-- Third-party library behaviour (Three.js, React Flow, Monaco)
-- Actual AI responses (mock fetch, don't hit real APIs in tests)
+## Regression coverage
 
----
+Existing unit tests cover both directions of visual and graph conversion, the
+parser, binary STL output, source/history state, project management and worker
+request matching. Unit tests live beside source under `apps/web/src/`.
 
-### AI Client Tests (`src/ai/ai-client.test.ts`)
+`viewport/ThreeViewport.test.tsx` keeps real Three.js scenes and geometry while
+mocking GPU setup. It verifies union, difference and intersection presentation in
+all editor modes, exact mesh agreement with STL export, empty results, render
+transitions, grouped selection, ungrouping, partial parsing and wireframe updates.
+This catches drawing operands instead of the worker result; it does not pretend
+to evaluate booleans itself.
 
-```typescript
-describe('ai-client', () => {
-  beforeEach(() => {
-    vi.stubGlobal('fetch', mockFetch);
-  });
+Browser tests live in `apps/web/tests/e2e/` and run in both configured browsers:
 
-  it('sends correct headers for Claude provider', async () => {
-    await client.complete([{ role: 'user', content: 'hello' }]);
-    expect(mockFetch).toHaveBeenCalledWith(
-      'https://api.anthropic.com/v1/messages',
-      expect.objectContaining({
-        headers: expect.objectContaining({
-          'anthropic-dangerous-direct-browser-access': 'true',
-        }),
-      })
-    );
-  });
+- Boolean rendering and STL downloads, with analytical volumes for overlapping
+  cubes: union 1500, difference 500 and intersection 500 cubic units.
+- Visual creation, undo/redo, grouping and ungrouping.
+- Node palette insertion, source generation and rendering.
+- Code rendering, syntax-error reporting and recovery.
+- Color editing, serialized color values and editor switching.
 
-  it('sends correct headers for OpenAI provider', async () => { ... });
+Browser tests use the development server started by Playwright at localhost:5173.
+The production build is checked separately; these tests do not currently run
+against the built assets. Unit worker mocks do not replace the real-worker browser
+coverage. AI streaming, project-directory browser integration and full graph edit
+history still need additional regression tests; see [TODO.md](TODO.md).
 
-  it('parses Claude SSE stream into text chunks', async () => { ... });
+## Focused development commands
 
-  it('parses OpenAI SSE stream into text chunks', async () => { ... });
+```bash
+# Watch unit/component tests
+pnpm --filter @openscad-studio/web test:watch
 
-  it('throws on 401 with AuthError', async () => { ... });
+# Run one component suite
+pnpm --filter @openscad-studio/web exec vitest run src/viewport/ThreeViewport.test.tsx
 
-  it('throws on 429 with RateLimitError', async () => { ... });
+# Debug the browser suite with a visible browser
+pnpm --filter @openscad-studio/web exec playwright test --headed
 
-  it('respects AbortController signal', async () => { ... });
-});
+# Run the boolean tests in one browser
+pnpm --filter @openscad-studio/web exec playwright test boolean-rendering --project=chromium
+
+# Open the most recent report
+pnpm --filter @openscad-studio/web exec playwright show-report
 ```
 
-### Code Extraction Tests (`src/ai/ai-client.test.ts`)
-
-```typescript
-describe('extractCodeBlock', () => {
-  it('extracts code from ```openscad fences', () => {
-    const text = 'Here is the code:\n```openscad\nsphere(r=10);\n```';
-    expect(extractCodeBlock(text)).toBe('sphere(r=10);');
-  });
-
-  it('extracts code from plain ``` fences', () => { ... });
-
-  it('returns null when no code block found', () => { ... });
-
-  it('handles multiple code blocks (returns first)', () => { ... });
-});
-```
-
-### API Key Store Tests (`src/ai/api-key-store.test.ts`)
-
-```typescript
-describe('api-key-store', () => {
-  beforeEach(() => localStorage.clear());
-
-  it('persists key to localStorage', () => {
-    useApiKeyStore.getState().setApiKey('sk-test', 'claude');
-    expect(localStorage.getItem('openscad-studio-ai')).toContain('sk-test');
-  });
-
-  it('reads persisted key on init', () => { ... });
-  it('clearApiKey removes from localStorage', () => { ... });
-  it('hasApiKey returns false when empty', () => { ... });
-});
-```
-
----
-
-### Serialization Tests (existing)
-
-Current coverage: **134 tests** across visual-to-code, code-to-visual,
-graph-to-code, code-to-graph. All new primitives (Pyramid, Wedge, Tube, etc.)
-must have corresponding tests added to `visual-to-code.test.ts` and
-`code-to-visual.test.ts`.
-
----
-
-## E2E Tests (Playwright)
-
-### Key E2E Scenarios
-
-**AI Panel (`ai-panel.spec.ts`):**
-```typescript
-test('AI panel opens and closes via toolbar button', async ({ page }) => {
-  await page.goto('/');
-  await page.click('[data-testid="ai-toggle"]');
-  await expect(page.locator('[data-testid="ai-panel"]')).toBeVisible();
-  await page.click('[data-testid="ai-toggle"]');
-  await expect(page.locator('[data-testid="ai-panel"]')).not.toBeVisible();
-});
-
-test('settings modal opens when no API key set', async ({ page }) => {
-  await page.goto('/');
-  await page.click('[data-testid="ai-toggle"]');
-  await expect(page.locator('[data-testid="ai-settings-modal"]')).toBeVisible();
-});
-
-// Note: tests that actually call the AI API should be skipped in CI
-// unless ANTHROPIC_API_KEY env var is set
-test.skip('chat sends message and receives streaming response', async ({ page }) => {
-  // ...
-});
-```
-
-**Visual Editor (`visual-editor.spec.ts`):**
-```typescript
-test('user adds a sphere and sees it in the 3D viewport', ...)
-test('user subtracts one shape from another', ...)
-test('undo removes the last added shape', ...)
-```
-
-**Node Editor (`node-editor.spec.ts`):**
-```typescript
-test('user adds a sphere node and connects to output', ...)
-test('node deletion via keyboard Delete works', ...)
-```
-
-**Code Editor (`code-editor.spec.ts`):**
-```typescript
-test('typing valid OpenSCAD updates the 3D viewport', ...)
-test('syntax errors appear as inline diagnostics', ...)
-test('autocomplete suggests sphere when typing sph', ...)
-```
-
-### data-testid Convention
-
-```
-# Modes
-mode-visual, mode-graph, mode-code
-
-# Visual Editor
-primitive-box, primitive-sphere, primitive-cylinder, primitive-cone,
-primitive-torus, primitive-text, primitive-pyramid, primitive-wedge,
-primitive-tube, primitive-rounded-box, primitive-roof, primitive-round-roof,
-primitive-half-sphere, primitive-ring, primitive-polygon, primitive-icosahedron
-boolean-union, boolean-subtract, boolean-intersect
-object-{index}
-
-# Graph Editor
-node-{type}, node-search
-
-# Toolbar
-toolbar-export, export-stl, export-obj, export-scad
-ai-toggle, ai-panel, ai-settings-modal
-
-# Console
-console-panel, console-explain-{index}
-
-# AI Panel
-ai-tab-chat, ai-tab-generate, ai-tab-explain
-ai-chat-input, ai-send-button
-ai-generate-input, ai-generate-button
-ai-apply-button, ai-insert-button
-ai-explain-button, ai-apply-fix-button
-```
-
----
-
-## CI Pipeline
-
-`.github/workflows/ci.yml`:
-```yaml
-name: CI
-on: [push, pull_request]
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: pnpm }
-      - run: pnpm install
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test
-      - run: pnpm build
-      - run: pnpm test:e2e
-        env:
-          CI: true
-          # AI E2E tests are skipped unless this is set:
-          # ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-```
-
----
-
-## Coverage Targets
-
-| Module | Target |
-|---|---|
-| `src/serialization/` | 85% lines |
-| `src/stores/` | 90% lines |
-| `src/commands/` | 80% lines |
-| `src/workers/*-client.ts` | 80% lines |
-| `src/serialization/export-*` | 85% lines |
-| `src/ai/ai-client.ts` | 85% lines |
-| `src/ai/api-key-store.ts` | 90% lines |
-| React components | Not enforced (test flows, not rendering) |
-
-Run `pnpm test --coverage` to check. Coverage report lands in `coverage/`.
+Targeted runs speed up development; finish with `pnpm check`. Use accessible roles
+or stable test IDs, wait for observable completion instead of fixed delays, and
+assert model/output behavior rather than only checking that a canvas exists. Add
+regressions for bug fixes. Do not skip failures or weaken assertions to pass the
+gate. Document environmental blockers when a required check cannot run.

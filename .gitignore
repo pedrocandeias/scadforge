@@ -7,3 +7,12 @@ test-results/
 *.local
 .DS_Store
 *.wasm
+/CLAUDE.md
+/AGENTS.md
+/scadforge.code-workspace
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+.pnpm-store/

@@ -81,7 +81,9 @@ async function streamClaude(
       ) {
         callbacks.onToken(evt.delta.text);
       }
-    } catch { /* malformed chunk */ }
+    } catch {
+      /* malformed chunk */
+    }
   });
 }
 
@@ -96,7 +98,7 @@ async function streamOpenAI(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${key}`,
+      Authorization: `Bearer ${key}`,
     },
     body: JSON.stringify({
       model: 'gpt-4o',
@@ -118,7 +120,9 @@ async function streamOpenAI(
       const evt = JSON.parse(data) as { choices: { delta: { content?: string } }[] };
       const token = evt.choices[0]?.delta?.content;
       if (token) callbacks.onToken(token);
-    } catch { /* malformed chunk */ }
+    } catch {
+      /* malformed chunk */
+    }
   });
 }
 
@@ -128,13 +132,16 @@ async function consumeSSE(
   handleData: (data: string) => void,
 ): Promise<void> {
   const reader = res.body?.getReader();
-  if (!reader) { callbacks.onError('No response body'); return; }
+  if (!reader) {
+    callbacks.onError('No response body');
+    return;
+  }
 
   const decoder = new TextDecoder();
   let buf = '';
 
   try {
-    while (true) {
+    for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       buf += decoder.decode(value, { stream: true });
